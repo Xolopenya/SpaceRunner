@@ -31,6 +31,7 @@ export const collisionSound = (kind: number,offsetX=0): SoundCue => {
   const limit=kind===9?SAMPLED_AUDIO.minePan:SAMPLED_AUDIO.hullPan;
   return offsetX?{...cue,pan:Math.max(-limit,Math.min(limit,offsetX*SAMPLED_AUDIO.panScale))}:cue;
 };
+export const HUD_PICKUP_SECONDS = .9;
 export const FEEDBACK = {
   maxActiveReactions: 2,
   pickup: { priority: 1, contactSeconds: .06, duration: FRAGMENT.burstSeconds,

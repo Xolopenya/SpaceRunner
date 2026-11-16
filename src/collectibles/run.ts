@@ -3,7 +3,8 @@ import { sweptSphereHit } from '../core/collision.ts';
 import type { FieldTransaction, PlannedHazard } from '../core/field-types.ts';
 import type { SchedulerRoot } from '../core/field-scheduler.ts';
 import { isWreck } from '../experiments/structure-variants/profile.ts';
-import { fragmentHash, proposeFragment } from './placement.ts';
+import { fragmentClear, fragmentHash, proposeFragment } from './placement.ts';
+import { ONBOARDING, openingShards } from '../onboarding.ts';
 import type { FragmentProposal } from './placement.ts';
 import { FRAGMENT as S } from './settings.ts';
 import { BODY_COLLIDER } from '../core/ship-collider.ts';
@@ -28,6 +29,7 @@ export class FragmentRun {
   private ordinarySince = 0;
   private nextOrdinary = 2;
   private lastSection = -1;
+  private openingSeed?: number;
   private readonly from = { x: 0, y: 0, z: 0 };
   private readonly to = { x: 0, y: 0, z: 0 };
   private readonly sightFrom = { x:0,y:0,z:0 };
@@ -46,6 +48,7 @@ export class FragmentRun {
   reset(): void {
     for (const slot of this.slots) { slot.proposal = undefined; slot.state = 'disposed'; }
     this.count = this.ordinarySince = 0; this.nextOrdinary = 2; this.lastSection = -1;
+    this.openingSeed = undefined;
     this.lastPickup = { x: 0, y: 0, distance: 0, elapsed: -1 };
     for (const key of Object.keys(this.stats) as (keyof typeof this.stats)[]) this.stats[key] = 0;
   }
@@ -53,6 +56,12 @@ export class FragmentRun {
   /** Called exclusively by ReleaseModel's successful publication hook. Full
    * field ownership is already committed; rejected proposals never enter here. */
   published(transaction: FieldTransaction, root: SchedulerRoot, known: readonly PlannedHazard[]): void {
+    if (transaction.provenance.version === ONBOARDING.version) {
+      if (transaction.firstCell <= this.lastSection) return;
+      this.lastSection = transaction.firstCell; this.stats.published++;
+      this.openingSeed = transaction.provenance.seed;
+      return; // The scripted opening never advances the ordinary reward cadence.
+    }
     if (transaction.firstCell <= this.lastSection) return;
     this.lastSection = transaction.firstCell; this.stats.published++;
     const structure = transaction.hazards.some(isWreck);
@@ -81,6 +90,16 @@ export class FragmentRun {
   }
 
   step(previousX: number, previousY: number, previousDistance: number, x: number, y: number, distance: number, elapsed: number, hazards: readonly PickupHazard[] = EMPTY_HAZARDS): void {
+    if (this.openingSeed !== undefined && distance >= ONBOARDING.collectFrom) {
+      const seed = this.openingSeed; this.openingSeed = undefined;
+      const known = hazards.flatMap(h => 'planned' in h ? h.planned ? [h.planned] : [] : [h as PlannedHazard]);
+      for (const p of openingShards(seed)) {
+        const slot = this.slots.find(s => s.state !== 'active');
+        if (!slot || !fragmentClear(p, known, { profile: this.pickupProfile, assist: this.pickupAssist, wingAssist: this.wingPickupAssist })) continue;
+        slot.proposal = p; slot.state = 'active'; this.stats.placed++; this.stats.debris++;
+      }
+      this.stats.peakActive = Math.max(this.stats.peakActive, this.active.length);
+    }
     for (let index=0;index<this.slots.length;index++) {
       const slot=this.slots[index]!;
       const p = slot.proposal;

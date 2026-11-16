@@ -2,8 +2,9 @@ import { RELEASE } from './release/settings.ts';
 import { GameModel } from './core/game-model.ts';
 import { fragmentsOf } from './collectibles/state.ts';
 import type { GameEvent } from './events/game-events.ts';
-import { FEEDBACK } from './feedback/settings.ts';
+import { HUD_PICKUP_SECONDS } from './feedback/settings.ts';
 import type { CompletedRun } from './run-results.ts';
+import { openingStage } from './onboarding.ts';
 
 export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -27,6 +28,8 @@ export class HUD {
   private readonly distance = element('distance');
   private readonly energy = element('energy-count');
   private readonly energyBlock = element('energy-block');
+  private readonly energyPlus = element('energy-plus');
+  private readonly lesson = element('onboarding');
   private readonly pausedScore = element('paused-score');
   private readonly hull = element('hull');
   private readonly hullPips = Array.from(this.hull.children);
@@ -46,11 +49,15 @@ export class HUD {
   private lastSpeed = -1;
   private lastHit = false;
   private pickupAt = -1;
+  private pickupDelta = 0;
 
   feedback(event: GameEvent): void {
     switch (event.type) {
       case 'run.started':
         this.pickupAt = -1;
+        this.pickupDelta = 0;
+        text(this.energy, '00');
+        this.energyBlock.dataset.pulse = 'false';
         this.phaseShown = 1;
         this.phaseAt = 0;
         this.phaseNotice.hidden = true;
@@ -62,7 +69,12 @@ export class HUD {
         this.game.dataset.recordBroken = 'false';
         this.game.dataset.runEnded = 'false';
         break;
-      case 'collectible.collected': this.pickupAt = event.payload.elapsed; break;
+      case 'collectible.collected':
+        this.pickupDelta = this.pickupAt >= 0 && event.payload.elapsed - this.pickupAt < HUD_PICKUP_SECONDS
+          ? this.pickupDelta + event.payload.reward : event.payload.reward;
+        this.pickupAt = event.payload.elapsed;
+        text(this.energyPlus, `+${this.pickupDelta}`);
+        break;
       case 'player.damage': this.game.dataset.damageAt = String(event.payload.elapsed); break;
       case 'score.recordBroken': this.game.dataset.recordBroken = 'true'; break;
       case 'run.ended': this.game.dataset.runEnded = 'true'; break;
@@ -80,6 +92,7 @@ export class HUD {
     element('paused').hidden = state !== 'PAUSED';
     element('game-over').hidden = state !== 'GAME_OVER' || cinematic;
     element('hud').hidden = state !== 'PLAYING';
+    if (state !== 'PLAYING') this.lesson.hidden = true;
     element('pause').hidden = state !== 'PLAYING';
     this.telemetry.hidden = state !== 'PLAYING';
     score(element('menu-best'), best);
@@ -100,7 +113,13 @@ export class HUD {
   update(model: GameModel): void {
     const fragments = fragmentsOf(model), pickupAt = this.pickupAt;
     text(this.energy, String(fragments?.count ?? 0).padStart(2, '0'));
-    this.energyBlock.dataset.pulse = String(pickupAt >= 0 && model.elapsed - pickupAt < FEEDBACK.pickup.duration);
+    this.energyBlock.dataset.pulse = String(pickupAt >= 0 && model.elapsed - pickupAt < HUD_PICKUP_SECONDS);
+    const stage = model.state === 'PLAYING' ? openingStage(model) : undefined;
+    if (this.lesson.hidden !== !stage) this.lesson.hidden = !stage;
+    if (stage && this.lesson.dataset.step !== stage) {
+      this.lesson.dataset.step = stage;
+      text(element('lesson-step'), stage === 'dodge' ? '01 / 02' : '02 / 02');
+    }
     const phase='phase' in model ? Number(model.phase) : 1;
     if(phase===1){this.phaseShown=1;this.phaseAt=0;}
     if(phase===2&&this.phaseShown===1){this.phaseShown=2;this.phaseAt=model.elapsed;}
@@ -126,7 +145,7 @@ export class HUD {
       text(this.hullCount, String(model.hull));
       text(this.pausedHullCount, String(model.hull));
     }
-    const hintHidden = model.state !== 'PLAYING' || model.elapsed > 9;
+    const hintHidden = model.state !== 'PLAYING' || model.elapsed > 9 || !!stage;
     const damageHidden = model.state !== 'PLAYING' || model.invulnerability <= 0;
     if (this.hint.hidden !== hintHidden) this.hint.hidden = hintHidden;
     if (this.damage.hidden !== damageHidden) this.damage.hidden = damageHidden;

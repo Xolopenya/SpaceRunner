@@ -1,5 +1,15 @@
 # Delivery checklist
 
+## UX-001 — Interactive onboarding, energy HUD and modal Escape, 2026-11-17
+
+- [x] Dedicated `codex/ux-001-interactive-onboarding` from released `d168b5e`; unrelated owner files preserved. Applied Game Studio three-webgl-game/game-ui-frontend/game-playtest, keeping the existing engine, pools and Flight Instrumentation style.
+- [x] First ordinary run reserves one fixed six-cell opening: three mixed existing GLBs at120m with wide reachable gaps, then three existing shards at166/188/210m, activated only in the collection stage. Same actual-root validation, ship motion, collision/HP, pickup and feedback; ordinary proposals start beyond the240m reserved span. No generator/difficulty/mine/cadence retuning or new assets/dependencies.
+- [x] Animated, non-blocking bottom instructions for WASD or touch, two stages and reduced motion. Local first-attempt flag skips restart/reload; `tutorial=1` replays once per page, `tutorial=0` skips, diagnostic URLs preserve seeded routes unless explicitly forced. Denied storage falls back to page memory.
+- [x] Larger ENERGY count, visible0.9s increment/pulse and accurate grouped rewards; reset on run.started. Audio native modal owns Escape/P at capture phase, cancel closes it, and Game refuses Start/Resume behind it. Existing PAUSED state and native focus return retained.
+- [x] Focused4/4 unit tests verify actual safe dodge/three pickups, forgiving one-hit miss,700m/Phase2 continuation, immutable payload, storage and unchanged868m neutral flight when disabled. Final3/3 browser cases pass in28.2s with real keyboard/touch, ordinary URL, modal guards, restart/reload, orientation and screenshots; typecheck/build pass. Full historical suites intentionally not run per brief.
+- [x] Seven inspected real-game screenshots and compact source/diff/log/report ZIP prepared; final commit and archive checksums are delivery metadata. No push, merge or publication for this feature.
+- [ ] First-time human comprehension and physical-phone comfort remain to be observed; automated pilots are not user-test evidence.
+
 ## RELEASE-001 — Vertical-slice submission and publication, 2026-11-17
 
 - [x] Exact approved `b34b5a6` base and `release/vertical-slice-playtest-submission`; fetched original main/origin main `d5b02d8` and verified ancestry. Preserved four unrelated owner paths. All implementation history was already included; separately merged documentation-only D-A audit, retaining both checklist sides in its sole conflict. No blind branch merges or duplicate cherry-picks.

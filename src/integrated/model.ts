@@ -8,6 +8,8 @@ import type { ValidationGeometry } from '../core/field-validator-types.ts';
 import { AdaptiveSource } from '../experiments/adaptive-homing/source.ts';
 import { ADAPTIVE_GEOMETRY } from '../experiments/adaptive-homing/transaction.ts';
 import { IntegratedCollision, IntegratedPrediction } from './collision.ts';
+import { withOpening } from '../onboarding.ts';
+import type { OpeningSource } from '../onboarding.ts';
 
 export const INTEGRATED_GEOMETRY: ValidationGeometry = Object.freeze<ValidationGeometry>({
   ...ADAPTIVE_GEOMETRY, version: `integrated-compound-homing-v1/${SHIP_COLLIDER.version}`, shipProfile: SHIP_COLLIDER,
@@ -51,10 +53,13 @@ export function integratedSource(homing: AdaptiveSource): RuntimeEncounterSource
 /** Ordinary Play on GAMEPLAY-005A. Historical ReleaseModel stays reproducible. */
 export class IntegratedModel extends ReleaseModel {
   readonly homing: AdaptiveSource;
+  readonly onboarding: OpeningSource;
   protected override readonly collisions: IntegratedCollision;
   constructor() {
     const homing = new AdaptiveSource(false, 'balanced');
-    super(integratedSource(homing));
+    const onboarding = withOpening(integratedSource(homing), INTEGRATED_GEOMETRY);
+    super(onboarding);
+    this.onboarding = onboarding;
     this.homing = homing; this.collisions = new IntegratedCollision(homing);
   }
   beginPlanningFrame(): void { this.homing.planningFrame.begin(); }

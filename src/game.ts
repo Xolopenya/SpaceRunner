@@ -14,6 +14,7 @@ import type { ColliderDebugFactory } from './debug/types.ts';
 import { AudioManager } from './audio/audio-manager.ts';
 import { SoundPanel } from './audio/sound-panel.ts';
 import { FeedbackOrchestrator } from './feedback/orchestrator.ts';
+import { OnboardingProgress, openingOf } from './onboarding.ts';
 
 export class Game {
   readonly model: GameModel;
@@ -35,6 +36,7 @@ export class Game {
   private shownCinematic = false;
   private pendingResultsCue = false;
   private readonly results = new RunResults();
+  private readonly onboardingProgress = new OnboardingProgress(() => localStorage, location.search);
 
   constructor(assets: AssetManager, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory, model: GameModel = new GameModel()) {
     this.model = model;
@@ -56,7 +58,7 @@ export class Game {
       observe: event => this.audio.observe(event),
     });
     this.input = new InputManager(canvas, element('joystick'), () => this.model.state === 'PLAYING', () => this.togglePause());
-    this.soundPanel = new SoundPanel(this.audio);
+    this.soundPanel = new SoundPanel(this.audio, () => this.pause('Sound settings are open.'));
     const options = { signal: this.events.signal };
     // Unlock the existing menu loop on a real menu gesture, without autoplay.
     const menuAudio = () => { if (this.model.state === 'MENU' && this.audio.status !== 'running') void this.audio.unlock(); };
@@ -140,7 +142,7 @@ export class Game {
   }
 
   private start(): void {
-    if (this.contextLost || (this.model.state !== 'MENU' && this.model.state !== 'GAME_OVER') || this.world.destruction.sequence.active) return;
+    if (this.contextLost || this.soundPanel.open || (this.model.state !== 'MENU' && this.model.state !== 'GAME_OVER') || this.world.destruction.sequence.active) return;
     const parameter = new URLSearchParams(window.location.search).get('seed');
     const parsed = parameter === null || parameter.trim() === '' ? NaN : Number(parameter);
     const seed = Number.isFinite(parsed) ? parsed >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -148,6 +150,8 @@ export class Game {
     this.audio.resetRun();
     this.pendingResultsCue = false;
     this.model.setRecordBaseline(this.platform.scores.best);
+    const opening = openingOf(this.model);
+    if (opening) opening.enabled = this.onboardingProgress.take();
     this.model.start(seed);
     this.world.reset();
     this.model.events.flush();
@@ -166,7 +170,7 @@ export class Game {
   }
 
   private resume(): void {
-    if (this.contextLost || document.hidden) return;
+    if (this.contextLost || document.hidden || this.soundPanel.open) return;
     this.input.clear();
     this.model.resume();
     this.syncState();
@@ -174,6 +178,7 @@ export class Game {
   }
 
   private togglePause(): void {
+    if (this.soundPanel.open) return;
     if (this.model.state === 'PLAYING') this.pause('Your flight is paused.', true);
     else if (this.model.state === 'PAUSED') this.resume();
   }

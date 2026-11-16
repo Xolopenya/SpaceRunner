@@ -12,19 +12,25 @@ export class SoundPanel {
   private lastStatus?: AudioStatus;
   private lastSettings?: Readonly<AudioSettings>;
 
-  constructor(audio: AudioManager) {
+  get open(): boolean { return this.dialog.open; }
+
+  constructor(audio: AudioManager, beforeOpen: () => void = () => {}) {
     this.audio = audio;
     const options = { signal: this.events.signal };
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sound-open]')) button.addEventListener('click', () => {
+      beforeOpen();
       this.dialog.showModal();
       this.audio.activate();
       this.update();
     }, options);
     element('sound-close').addEventListener('click', () => { this.audio.activate(); this.dialog.close(); }, options);
-    this.dialog.addEventListener('keydown', event => {
-      if (event.code === 'Escape') { event.preventDefault(); event.stopPropagation(); this.dialog.close(); }
-      if (event.code === 'KeyP') event.stopPropagation();
-    }, options);
+    // Topmost modal owns pause keys, even if focus/retargeting sends them to window.
+    window.addEventListener('keydown', event => {
+      if (!this.dialog.open || !['Escape', 'KeyP'].includes(event.code)) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      if (event.code === 'Escape' && !event.repeat) this.dialog.close();
+    }, { ...options, capture: true });
+    this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.dialog.close(); }, options);
     this.mute.addEventListener('click', () => {
       this.audio.setSettings({ muted: !this.audio.settings.muted });
       this.audio.activate();

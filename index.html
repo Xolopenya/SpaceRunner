@@ -15,7 +15,7 @@
       <canvas id="flight" aria-label="Space Runner flight area. Steer with WASD, arrow keys, or drag. Avoid the incoming obstacles."></canvas>
       <div class="vignette" aria-hidden="true"></div>
       <section id="hud" class="hud" aria-label="Flight status" hidden>
-        <div class="hull-instruments"><div class="hull-block"><span class="label">HULL</span><div class="hull-row"><div id="hull" class="hull" role="meter" aria-label="Hull points" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small>/3</small></span></div></div><div id="hud-status" class="hud-status"><div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label">ENERGY</span><strong id="energy-count" aria-label="Energy fragments collected">00</strong><span class="energy-plus" aria-hidden="true">+1</span></div><div id="phase-label" class="phase-label">PHASE 1 · Normal flight</div><div class="hud-event"><div id="phase-notice" class="phase-notice" role="status" hidden>Faster flight ahead</div><div id="damage" class="damage" role="status" hidden><strong>Hull hit</strong><span>Impact protection active</span></div></div></div></div>
+        <div class="hull-instruments"><div class="hull-block"><span class="label">HULL</span><div class="hull-row"><div id="hull" class="hull" role="meter" aria-label="Hull points" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small>/3</small></span></div></div><div id="hud-status" class="hud-status"><div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label">ENERGY</span><strong id="energy-count" role="status" aria-live="polite" aria-atomic="true" aria-label="Energy fragments collected">00</strong><span id="energy-plus" class="energy-plus" aria-hidden="true">+1</span></div><div id="phase-label" class="phase-label">PHASE 1 · Normal flight</div><div class="hud-event"><div id="phase-notice" class="phase-notice" role="status" hidden>Faster flight ahead</div><div id="damage" class="damage" role="status" hidden><strong>Hull hit</strong><span>Impact protection active</span></div></div></div></div>
         <div class="distance-block"><span class="label">DISTANCE</span><div class="number-line"><strong id="distance">0</strong><span class="unit">m</span></div></div>
 
         <button id="pause" class="pause-button" aria-label="Pause flight" hidden><span class="pause-mark" aria-hidden="true"></span><span>Pause</span></button>
@@ -40,6 +40,11 @@
         <aside class="record"><span class="label">PERSONAL BEST</span><div class="number-line"><strong id="final-best">0</strong><span class="unit">m</span></div><p id="record-comparison" class="record-comparison" hidden></p></aside>
       </section>
       <div id="flight-hint" class="flight-hint" hidden><span class="desktop-control">WASD / arrows to steer</span><span class="touch-control">Drag to steer</span><span class="hint-divider" aria-hidden="true">·</span>Avoid the debris</div>
+      <div id="onboarding" class="onboarding" role="status" hidden>
+        <div class="lesson-meta">FLIGHT BASICS <span id="lesson-step">01 / 02</span></div>
+        <div class="lesson-dodge"><strong><span class="desktop-control"><kbd>WASD</kbd> — DODGE THE DEBRIS</span><span class="touch-control">DRAG — DODGE THE DEBRIS</span></strong><span class="lesson-detail">Solid objects damage your hull. Fly through the gaps.</span></div>
+        <div class="lesson-collect"><strong>COLLECT ENERGY SHARDS</strong><span class="lesson-detail">Follow the cyan shards. Watch your ENERGY count rise.</span></div>
+      </div>
 
       <div id="joystick" class="joystick" aria-hidden="true" hidden><i></i></div>
       <button id="skip-destruction" class="destruction-skip" hidden>Skip to results <kbd>Space</kbd></button>
