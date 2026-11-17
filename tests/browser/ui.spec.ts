@@ -21,8 +21,20 @@ async function clearCenter(page: Page) {
   const overlaps = await page.evaluate(() => {
     const area = document.getElementById('game')!.getBoundingClientRect();
     return [...document.querySelectorAll<HTMLElement>('#hud, #flight-hint, #damage, #telemetry')].filter(node => node.getClientRects().length).filter(node => {
-      const r = node.getBoundingClientRect();
-      return r.left < area.left + area.width * .8 && r.right > area.left + area.width * .2 && r.top < area.top + area.height * .8 && r.bottom > area.top + area.height * .2;
+      // Approved D-B gives damage a 230px transparent layout slot. Its empty
+      // right margin is not painted UI. Keep the same strict center exclusion,
+      // measuring every visible glyph for this text-only slot.
+      let rects = [node.getBoundingClientRect()];
+      if(node.id==='damage'){
+        const style=getComputedStyle(node);
+        if(style.backgroundColor==='rgba(0, 0, 0, 0)'&&style.boxShadow==='none'&&parseFloat(style.borderWidth||'0')===0){
+          rects=[];const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+          while(walker.nextNode())if(walker.currentNode.textContent?.trim()){
+            const range=document.createRange();range.selectNodeContents(walker.currentNode);rects.push(...range.getClientRects());
+          }
+        }
+      }
+      return rects.some(r=>r.left < area.left + area.width * .8 && r.right > area.left + area.width * .2 && r.top < area.top + area.height * .8 && r.bottom > area.top + area.height * .2);
     }).map(node => node.id);
   });
   expect(overlaps).toEqual([]);

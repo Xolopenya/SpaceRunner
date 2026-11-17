@@ -15,6 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    { name: 'boundary', testMatch: 'boundary.spec.ts', timeout: 120_000 },
     { name: 'onboarding', testMatch: 'onboarding.spec.ts', timeout: 90_000 },
     { name: 'results', testMatch: 'results.spec.ts', timeout: 90_000 },
     { name: 'shard-trails', testMatch: 'shard-trails.spec.ts', timeout:90_000 },

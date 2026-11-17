@@ -210,7 +210,7 @@ export class World {
       const variant = hazardVariant(hazard.kind, hazard.phase);
       for (let j = 0; j < group.children.length; j++) group.children[j]!.visible = j === variant;
     }
-    this.boundaries.update(model.ship.x, model.ship.y, model.distance, this.quality.reducedMotion, model.field.hazards);
+    this.boundaries.update(model.ship.x, model.ship.y, model.distance, this.quality.reducedMotion, model.field.hazards, presentationDt, model.state, this.quality.mobile);
     this.boundaries.warp.updateOcclusion(model.field.hazards);
     this.background.update(model.distance + Math.min(1.1, this.destruction.sequence.elapsed) * model.speed * .12, model.speed, this.quality);
     this.fragments.update(model, this.quality.reducedMotion);

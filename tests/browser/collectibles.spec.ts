@@ -13,6 +13,9 @@ test('normal production Play collects through keyboard movement with no query or
   }
   expect(m.fragments.count).toBeGreaterThan(0);const expected=String(m.fragments.count).padStart(2,'0');m.dispose();
   await page.addInitScript(() => {
+    // Match the returning-player Node route; do not replace its history with the
+    // new first-flight opening. The URL remains ordinary production Play.
+    localStorage.setItem('space-runner.onboarding.v1','1');
     let now = 0, next = 0; const pending = new Map<number, FrameRequestCallback>();
     crypto.getRandomValues = (<T extends ArrayBufferView | null>(a: T): T => { if(a) new Uint32Array(a.buffer).fill(42); return a; }) as Crypto['getRandomValues'];
     performance.now = () => now;

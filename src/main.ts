@@ -28,7 +28,7 @@ async function boot(): Promise<void> {
   if (loading || disposed || game) return;
   loading = true;
   retry.hidden = true;
-  const integrated = !import.meta.env.DEV || !new URLSearchParams(location.search).has('debug') || ['integrated','visuals'].includes(new URLSearchParams(location.search).get('debug')!);
+  const integrated = !import.meta.env.DEV || !new URLSearchParams(location.search).has('debug') || ['integrated','visuals','boundary'].includes(new URLSearchParams(location.search).get('debug')!);
   assets = integrated ? new MineAssetManager(import.meta.env.BASE_URL) : new AssetManager(import.meta.env.BASE_URL);
   try {
     if (import.meta.env.DEV) {
@@ -52,7 +52,7 @@ async function boot(): Promise<void> {
     }
     let developerModel: GameModel | undefined = new ReleaseModel();
     debugFactory = scene => { structureView = releaseView(scene); return structureView; };
-    if(import.meta.env.DEV && new URLSearchParams(location.search).has('debug') && !['field','collectibles','camera','integrated','visuals'].includes(new URLSearchParams(location.search).get('debug')!)){ developerModel=new GameModel(); debugFactory=undefined; if(new URLSearchParams(location.search).get('debug')==='colliders'){const {ColliderDebugger}=await import('./debug/collider-debugger.ts');debugFactory=scene=>new ColliderDebugger(scene);} }
+    if(import.meta.env.DEV && new URLSearchParams(location.search).has('debug') && !['field','collectibles','camera','integrated','visuals','boundary'].includes(new URLSearchParams(location.search).get('debug')!)){ developerModel=new GameModel(); debugFactory=undefined; if(new URLSearchParams(location.search).get('debug')==='colliders'){const {ColliderDebugger}=await import('./debug/collider-debugger.ts');debugFactory=scene=>new ColliderDebugger(scene);} }
     let structureView: Pick<LargeStructureView, 'bind' | 'update' | 'dispose'> & Pick<ColliderDebugView,'setReveal'> | undefined;
     if(import.meta.env.DEV&&['collectibles','camera'].includes(new URLSearchParams(location.search).get('debug')!)&&new URLSearchParams(location.search).get('colliders')==='1'){
       const {ColliderDebugger}=await import('./debug/collider-debugger.ts');
@@ -147,6 +147,11 @@ async function boot(): Promise<void> {
       visualComparison=new VisualComparison(game.world,new URLSearchParams(location.search));
     }
     // Opt-in test inspection only; omitted from the production build by Vite.
+    if(import.meta.env.DEV&&new URLSearchParams(location.search).get('debug')==='boundary') {
+      const {BoundaryComparison}=await import('./debug/boundary-comparison.ts');
+      if(disposed)return;
+      visualComparison=new BoundaryComparison(game.world,new URLSearchParams(location.search));
+    }
     if (import.meta.env.DEV && new URLSearchParams(location.search).has('debug')) window.spaceRunner = game;
   } catch (error) {
     assets.dispose();

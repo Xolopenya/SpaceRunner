@@ -1,6 +1,9 @@
 import { test, expect, observeOrdinaryLaunch } from './helpers.ts';
 
 test('ordinary Play uses Hybrid, mines and fragments through stations and Phase 2; UI pause/resume/restart resets one shared scene', async ({ page }) => {
+  // This historical certificate/pickup route describes a returning player's
+  // ordinary field. First-flight onboarding has separate onboarding.spec coverage.
+  await page.addInitScript(() => localStorage.setItem('space-runner.onboarding.v1','1'));
   await page.goto('/?seed=42'); await expect(page.locator('#launch')).toBeVisible();
   // Observe the ordinary Game instance at its existing launch method. No debug URL or app test hook.
   await observeOrdinaryLaunch(page,'integratedTest');
