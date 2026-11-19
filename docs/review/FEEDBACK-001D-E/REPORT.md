@@ -2,6 +2,8 @@
 
 Base: `fa855c8272bec309270618bce57f061dd1f8eca9`, the approved UX-001 commit. Branch: `feature/feedback-001d-e-boundary-readability`. Final identity and clean tracked status are in the package's `metadata/git.json`. No push or merge.
 
+Status: **Complete as an opt-in visual experiment**. A remains the default; owner/new-player artistic approval of B is still open.
+
 ## Findings and implementation
 
 The [pre-implementation audit](AUDIT.md) identifies world-space, shader-lit ribbon geometry on X ±6/Y ±3.6, with independent but side-wide proximity gain. The field is sparse; the Hybrid camera can place the closest fragments near or beyond the viewport edges. Brightening the entire corridor would conceal that limitation without explaining the real clamp.

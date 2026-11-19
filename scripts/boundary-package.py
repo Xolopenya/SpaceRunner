@@ -63,7 +63,7 @@ data['complete.diff'] = patch
 for p in EVIDENCE.rglob('*'):
     if not p.is_file() or 'boundary-patch-' in str(p) or 'video-raw' in p.parts:
         continue
-    if p.name in {'stills-quick.json','baseline-state.json','candidate-state.json','stills.log','package-verification.json'}:
+    if p.name in {'stills-quick.json','baseline-state.json','candidate-state.json','stills.log','pack.log','package-verification.json'}:
         continue # Superseded exploratory captures; final receipts are checked below.
     rel = p.relative_to(EVIDENCE)
     if rel.parts[0] == 'media':
