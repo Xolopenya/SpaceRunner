@@ -1,5 +1,14 @@
 # Delivery checklist
 
+## FEEDBACK-001D-E — Flight boundary readability experiment, 2026-11-19
+
+- [x] Verified local main/origin-main do not contain approved UX-001 `fa855c8`; created requested feature branch from that exact commit. Four unrelated owner paths preserved. No push or merge.
+- [x] Audited Combined C and retained its original shader/geometry. DEV-only A/B adapter extends the same ribbon batch with directional, transverse/depth-local light/width and one latched contact ripple. Actual X±6/Y±3.6 bounds; no camera, movement, collision, generation, onboarding, HUD/audio or asset changes. A remains the default; production excludes the selector/reactive shader.
+- [x] 375/375 unit tests, including 14 focused tests; typecheck/build pass. All 155 browser cases have passing final receipts: complete repeat 144 pass plus 11 explicit unchanged reruns after environment/network/server interruption. Initial full 150/155 and five corrected fixture/reporting/transparent-text geometry cases are retained. Numeric assertions/central exclusion bounds remain strict; first-flight tests remain intact.
+- [x] 98 exact-state/camera A/B groups, six byte-identical original controls and eight actual silent videos cover all requested sizes, limits/corners, motion/reduced motion, obstacles and real shards. Human comprehension/physical-phone claims are not inferred.
+- [x] Sequential 19,920 native measured frames, 80 real UI restarts, two 120s clean 3459m/hull3 flights. Typical ~60FPS / 17.2ms RAF p95; equal A/B GPU/state histories. Raw gaps and heap limits retained. Review reports, gallery, exact-source/diff, hashes and bidirectional full-tree ZIP verification prepared; final package identity is a delivery receipt.
+- [ ] Owner/new-player artistic decision remains open. Retain A until live comparison establishes whether the sparse B response explains the stop reliably, especially in portrait and at the lower boundary. Full vertical-slice owner playtesting can proceed; no production promotion is authorized.
+
 ## UX-001 — Interactive onboarding, energy HUD and modal Escape, 2026-11-17
 
 - [x] Dedicated `codex/ux-001-interactive-onboarding` from released `d168b5e`; unrelated owner files preserved. Applied Game Studio three-webgl-game/game-ui-frontend/game-playtest, keeping the existing engine, pools and Flight Instrumentation style.
