@@ -14,7 +14,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def tree(commit):
-    with zipfile.ZipFile(io.BytesIO(git('archive', '--format=zip', commit))) as z:
+    # Windows core.autocrlf also affects archive exports; verify actual Git bytes.
+    with zipfile.ZipFile(io.BytesIO(git('-c','core.autocrlf=false','archive', '--format=zip', commit))) as z:
         return {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
 
 for name, digest in json.loads((EVIDENCE/'verified-inputs.json').read_text()).items():
