@@ -11,7 +11,12 @@ import {releaseApproval} from './release-approval.mjs';
 const approved=releaseApproval.approvedImplementation,directory=process.env.REVIEW_RESULT_DIR??'.cache/review/'+releaseApproval.task,ci=process.argv.includes('--ci');
 await mkdir(directory,{recursive:true});
 const git=(...args)=>execFileSync('git',args,{maxBuffer:128*1024*1024}),hash=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-assert.equal(git('diff',approved,'--','src','public','index.html','package.json','package-lock.json','vite.config.ts').toString().trim(),'','Approved alpha runtime/assets/tuning must remain unchanged');
+const runtimePaths=['src','public','index.html','package.json','package-lock.json','vite.config.ts'];
+const presentation=releaseApproval.reviewedPresentation;
+git('merge-base','--is-ancestor',approved,presentation);
+git('merge-base','--is-ancestor',presentation,'HEAD');
+assert.equal(git('diff','--name-only',approved,presentation,'--',...runtimePaths).toString().trim(),'src/styles.css','Only the reviewed results stylesheet can differ from ALPHA-004');
+assert.equal(git('diff',presentation,'--',...runtimePaths).toString().trim(),'','Release runtime and assets must match the reviewed presentation revision');
 const names=git('ls-tree','-r','--name-only',approved,'src','public','index.html','package.json','vite.config.ts').toString().trim().split('\n'),frozen=resolve('.cache/review',releaseApproval.task,'approved');
 const batch=execFileSync('git',['cat-file','--batch'],{input:names.map(p=>`${approved}:${p}`).join('\n')+'\n',maxBuffer:128*1024*1024});let cursor=0;
 for(const p of names){const end=batch.indexOf(10,cursor),size=Number(batch.subarray(cursor,end).toString().split(' ')[2]);cursor=end+1;const dest=resolve(frozen,p);assert.ok(dest.startsWith(frozen));await mkdir(dirname(dest),{recursive:true});await writeFile(dest,batch.subarray(cursor,cursor+size));cursor+=size+1;}

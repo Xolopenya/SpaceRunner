@@ -6,6 +6,7 @@
 - [x] Rebased the Pages approval guard on the approved ALPHA-004 gameplay revision. The existing safety audit passed 48 independent trajectory replays.
 - [x] Verified the Pages-prefixed production build in Chrome and Firefox. The native Standard run reached 915.325 active seconds at full hull, with all three sector entries and ten clean restarts. [Performance](../PERFORMANCE_NOTES.md)
 - [x] Passed 406 unit tests and all 185 Chrome cases. Typecheck, production build and both existing CI audits passed.
+- [x] Reproduced a Russian portrait results overlap after the first deployment and separated fleet rewards from the record in the compact layout. Added regression coverage at 360×800, 390×844 and 320×568.
 - [x] Documented session structure, historical in-person notes, new observational expectations and device procedure. [Practice checklist](alpha/PRACTICE-4-CHECKLIST.md)
 - [ ] Observe a newly recorded 10–15-minute human playtest.
 - [ ] Verify the published build on a physical phone.
