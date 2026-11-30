@@ -31,6 +31,25 @@ async function finish(page:Page,skip=false) {
   await expect(page.locator('#replay')).toBeFocused();
 }
 
+function resultLayoutErrors(page: Page, ids: readonly string[]) {
+  return page.evaluate(ids => {
+    const rects = ids.map(id => document.getElementById(id)!).filter(node => node.getClientRects().length)
+      .map(node => ({ id: node.id, rect: node.getBoundingClientRect(), node }));
+    const errors: string[] = [];
+    for (const { id, rect, node } of rects) {
+      if (rect.left < 0 || rect.right > innerWidth || rect.top < 0 || rect.bottom > innerHeight
+        || node.scrollWidth > node.clientWidth + 1) errors.push(id + ' clipped');
+      if (node.tagName === 'BUTTON' && (rect.width < 44 || rect.height < 44)) errors.push(id + ' target');
+    }
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i]!, b = rects[j]!;
+      if (Math.min(a.rect.right, b.rect.right) > Math.max(a.rect.left, b.rect.left)
+        && Math.min(a.rect.bottom, b.rect.bottom) > Math.max(a.rect.top, b.rect.top)) errors.push(a.id + '/' + b.id);
+    }
+    return errors;
+  }, ids);
+}
+
 for(const [label,best,expected] of [['first',undefined,true],['improved',400,true],['higher saved best',2000,false],['equal',868,false]] as const) {
   test(`natural completed record: ${label}`,async({page})=>{
     await boot(page,best);await die(page);
@@ -98,14 +117,7 @@ test('denied storage and reduced-motion skip retain the completed run record',as
 for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,600],[800,450],[390,844],[360,800],[932,430],[768,1024],[667,320]]) {
   test(`results metrics and both actions fit ${width}x${height}`,async({page})=>{
     await page.setViewportSize({width:width!,height:height!});await boot(page);await die(page);await finish(page,true);
-    const fit=()=>page.evaluate(()=>{
-      const ids=['new-record','final-score','final-best','record-comparison','final-energy','replay','back-menu','seed'];
-      const rects=ids.map(id=>document.getElementById(id)!).filter(n=>n.getClientRects().length).map(n=>({id:n.id,r:n.getBoundingClientRect(),n}));
-      const errors:string[]=[];
-      for(const {id,r,n} of rects){if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight||n.scrollWidth>n.clientWidth+1)errors.push(id+' clipped');if(n.tagName==='BUTTON'&&(r.width<44||r.height<44))errors.push(id+' target');}
-      for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i]!,b=rects[j]!;if(Math.min(a.r.right,b.r.right)>Math.max(a.r.left,b.r.left)&&Math.min(a.r.bottom,b.r.bottom)>Math.max(a.r.top,b.r.top))errors.push(a.id+'/'+b.id);}
-      return errors;
-    });
+    const fit=()=>resultLayoutErrors(page,['new-record','final-score','final-best','record-comparison','final-energy','replay','back-menu','seed']);
     expect(await fit()).toEqual([]);await mkdir(evidence,{recursive:true});await page.screenshot({path:`${evidence}/test-${width}x${height}-results.png`});
     // Labelled layout fixture, separate from natural record verification above.
     await page.evaluate(()=>{const g=window.spaceRunner as any;g.model.distance=1234567890;g.ui.showState(g.model,1234567890,'',false);});
@@ -113,3 +125,20 @@ for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,600],[800,4
     await page.locator('#back-menu').click();await expect(page.locator('#launch')).toBeFocused();
   });
 }
+
+test.describe('Russian portrait rewards', () => {
+  test.use({ locale: 'ru-RU', isMobile: true, hasTouch: true, viewport: { width: 360, height: 800 } });
+
+  test('fleet rewards and personal record stay separate when resizing the real results', async ({ page }) => {
+    await boot(page);
+    await die(page);
+    await finish(page, true);
+    await expect(page.locator('#result-reserve')).toContainText('Резерв');
+    await expect(page.locator('#record-comparison')).toBeVisible();
+    const metrics = ['final-energy', 'result-progression', 'final-best', 'record-comparison', 'replay', 'back-menu'];
+    for (const [width, height] of [[360, 800], [390, 844], [320, 568]] as const) {
+      await page.setViewportSize({ width, height });
+      expect(await resultLayoutErrors(page, metrics), width + ' × ' + height).toEqual([]);
+    }
+  });
+});
