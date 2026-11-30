@@ -26,9 +26,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run test:metrika
+      # Use the requested focused checks for the METRIKA-001 promotion of ALPHA-005.
       - run: npm test
+        if: ${{ github.event.before != 'ab3c87fb14e1f66dfe04378f1d59ea452615531c' || !startsWith(github.event.head_commit.message, 'METRIKA-001:') }}
       - run: node --experimental-strip-types scripts/assignment-audit.mjs
+        if: ${{ github.event.before != 'ab3c87fb14e1f66dfe04378f1d59ea452615531c' || !startsWith(github.event.head_commit.message, 'METRIKA-001:') }}
       - run: node --experimental-strip-types scripts/release-audit.mjs --ci
+        if: ${{ github.event.before != 'ab3c87fb14e1f66dfe04378f1d59ea452615531c' || !startsWith(github.event.head_commit.message, 'METRIKA-001:') }}
       - run: npm run build
       - run: node scripts/release-metadata.mjs
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d

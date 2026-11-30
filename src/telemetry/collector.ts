@@ -1,5 +1,6 @@
 import { SHIPS } from '../fleet/ships.ts';
 import type { ShipId } from '../fleet/ships.ts';
+import { createFlightSessionId, flightRunId } from '../services/flight-identity.ts';
 import { GAME_VERSION, SCHEMA_VERSION, validPayload } from './schema.ts';
 import type { EndReason, EventName, ObstacleType, Payloads, RunPosition, RunSummary, TelemetryEvent, TelemetryExport } from './schema.ts';
 
@@ -43,15 +44,6 @@ interface ActiveSummary extends RunSummary {
   shardsBySector: [number, number, number];
 }
 
-function privateSessionId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  bytes[6] = (bytes[6]! & 15) | 64;
-  bytes[8] = (bytes[8]! & 63) | 128;
-  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
 export class TelemetryCollector {
   private readonly events: Ring<TelemetryEvent>;
   private readonly runs: Ring<ActiveSummary>;
@@ -65,7 +57,7 @@ export class TelemetryCollector {
   private fatalObstacle?: ObstacleType;
   private readonly createId: () => string;
 
-  constructor(createId = privateSessionId, limits: { events: number; runs: number } = TELEMETRY_LIMITS) {
+  constructor(createId = createFlightSessionId, limits: { events: number; runs: number } = TELEMETRY_LIMITS) {
     this.createId = createId;
     this.events = new Ring(limits.events);
     this.runs = new Ring(limits.runs);
@@ -82,7 +74,7 @@ export class TelemetryCollector {
   start(modelRun: number, shipId: ShipId): void {
     if (!Number.isSafeInteger(modelRun) || modelRun <= this.modelRun || !validPayload('run_started', { shipId })) return;
     this.beginSession();
-    const runId = `${this.sessionId}/${modelRun}`;
+    const runId = flightRunId(this.sessionId!, modelRun);
     this.modelRun = modelRun;
     this.hp = SHIPS[shipId].hull;
     this.lastPhase = -1;

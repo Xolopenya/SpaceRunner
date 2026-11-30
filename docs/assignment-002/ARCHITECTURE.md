@@ -28,4 +28,16 @@ Game зачисляет энергоосколки завершённого за
 
 В dev-режиме с флагом ?telemetry=1 [observer](../../src/telemetry/observe.ts) читает GameEvents и подтверждённые действия Game и FleetStorage. [Коллектор](../../src/telemetry/collector.ts) хранит ограниченное число событий и сводок с ID сессии и забега. [Панель](../../src/telemetry/inspector.ts) выгружает JSON вручную. Production-сборка исключает диагностическую ветку.
 
-Модульные тесты запускаются через Node.js, браузерные через Playwright. [Workflow Pages](../../.github/workflows/deploy.yml) проверяет типы, тесты и аудит релиза, затем собирает статику Vite и публикует её с меткой release.json.
+После ALPHA-005 добавился отдельный наблюдатель статистики. Локальный инспектор и Метрика используют общий ID сессии и номер забега из модели. [Схема событий и согласие](../ANALYTICS.md)
+
+```mermaid
+flowchart LR
+    Events["GameEvents и подтверждённая покупка"] --> Observer["Наблюдатель Метрики"]
+    Identity["Общий ID сессии и забега"] --> Observer
+    Identity --> Inspector["Локальный инспектор ALPHA-004"]
+    Observer --> Adapter["Адаптер Яндекс Метрики"]
+    Consent["Согласие в главном меню"] --> Adapter
+    Adapter --> Counter["Счётчик 114791796"]
+```
+
+Модульные тесты запускаются через Node.js, браузерные через Playwright. [Workflow Pages](../../.github/workflows/deploy.yml) проверяет типы и запускает проверки перед сборкой Vite и публикацией с меткой release.json.

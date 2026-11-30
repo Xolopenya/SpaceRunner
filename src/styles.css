@@ -37,6 +37,16 @@ canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
 @media (hover: hover) { .primary:not(:disabled):hover { background: #c0f5ff; transform: translateX(3px); } }
 .text-button { display: flex; gap: 20px; align-items: center; justify-content: space-between; color: #d3dce5; border: 0; background: transparent; padding: 0; font-size: 12px; }
 .text-button:hover { color: var(--cyan); }
+.statistics { position: absolute; top: max(8px, env(safe-area-inset-top)); right: var(--right); max-width: min(320px, 42%); color: var(--muted); font-size: 11px; }
+.statistics[open] { background: #08111f; border-top: 1px solid var(--cyan); padding: 0 12px; }
+.statistics summary { min-height: 44px; padding-block: 14px; cursor: pointer; color: var(--cyan); }
+.statistics p { margin: 0; line-height: 1.5; }
+.statistics-actions { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.statistics-actions button { min-height: 44px; color: var(--cyan); }
+.statistics-actions button[aria-pressed="true"] { text-decoration: underline; }
+@media (max-width: 600px) {
+  .statistics { top: auto; bottom: max(3px, env(safe-area-inset-bottom)); max-width: calc(100% - var(--left) - var(--right)); }
+}
 .sound-open { width: 100%; margin-top: 6px; }
 .sound-open::after { content: ''; width: 14px; height: 14px; flex: 0 0 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 13 13 3M4 3h9v9' fill='none' stroke='%23d3dce5' stroke-width='1.2'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .menu-tools { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 6px; }

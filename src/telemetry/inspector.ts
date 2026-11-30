@@ -10,8 +10,8 @@ declare global {
 
 const SECTORS = ['Early', 'Hazardous', 'Deep'] as const;
 
-export const createTelemetry: TelemetryFactory = (model, signal) => {
-  const collector = new TelemetryCollector();
+export const createTelemetry: TelemetryFactory = (model, signal, sessionId) => {
+  const collector = new TelemetryCollector(sessionId);
   const root = document.getElementById('game')!;
   const panel = document.createElement('details');
   panel.id = 'dev-telemetry';

@@ -1,5 +1,11 @@
 # Delivery checklist
 
+## METRIKA-001 — Yandex Metrica
+
+- [x] Connect seven goals to existing gameplay and fleet events, share ALPHA-004 run identities, and add localized opt-in consent. [Analytics](ANALYTICS.md)
+- [x] Verify TypeScript, the Pages-prefixed Vite build and focused tests for goal payloads and local telemetry.
+- [x] Run one focused Chrome smoke on a Vite development bundle, with EN/RU consent, a blocked tag, launch, pickup, fatal collision and replay. The full historical suites and long runs were outside this release check.
+
 ## ALPHA-005 — Practice 4 release validation, 2026-11-30
 
 - [x] Updated the existing Mermaid diagram, rendered an overview and detailed SVG, and checked the graph against source modules and links. [Architecture](assignment-002/ARCHITECTURE.md)

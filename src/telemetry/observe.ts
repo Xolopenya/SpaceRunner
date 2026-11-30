@@ -12,7 +12,7 @@ export interface TelemetryActions {
   finishEndedRun(): void;
 }
 
-export type TelemetryFactory = (model: IntegratedModel, signal: AbortSignal) => TelemetryActions;
+export type TelemetryFactory = (model: IntegratedModel, signal: AbortSignal, sessionId: () => string) => TelemetryActions;
 
 export function positionOf(model: IntegratedModel, elapsed = model.elapsed): RunPosition {
   return { sector: model.sector, activeTimeSec: elapsed, distance: model.distance };

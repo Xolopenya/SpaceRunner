@@ -14,6 +14,8 @@ import type { CameraSelector } from './debug/camera-selector.ts';
 import { Localization } from './i18n/index.ts';
 import { bindLocalization } from './i18n/dom.ts';
 import type { TelemetryFactory } from './telemetry/observe.ts';
+import { bindStatisticsConsent } from './analytics/consent.ts';
+import { YandexMetrica } from './analytics/yandex-metrica.ts';
 
 declare global {
   interface Window { spaceRunner?: Game }
@@ -30,6 +32,8 @@ const retry = document.getElementById('retry') as HTMLButtonElement;
 const message = document.getElementById('loading-message')!;
 const locale = new Localization(navigator.languages, navigator.language);
 bindLocalization(locale, events.signal);
+const metrica = new YandexMetrica(window, document, import.meta.env.PROD || new URLSearchParams(location.search).get('metrika') === '1', import.meta.env.DEV);
+bindStatisticsConsent(granted => metrica.setConsent(granted), events.signal);
 let loadingCopy = () => locale.t('loading.preparing');
 const renderLoading = () => { if (!game) message.textContent = loadingCopy(); };
 locale.onChange(renderLoading, events.signal);
@@ -156,7 +160,7 @@ async function boot(): Promise<void> {
       catch (error) { console.warn('Telemetry inspector unavailable', error); }
       if (disposed) return;
     }
-    game = new Game(assets, locale, undefined, debugFactory, developerModel, telemetry);
+    game = new Game(assets, locale, undefined, debugFactory, developerModel, telemetry, metrica);
     structureView?.bind(game.world.hazards);
     if (!integrated) game.world.flightCamera.setMode('baseline');
     if (import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'camera') {

@@ -12,6 +12,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test:metrika": "node --experimental-strip-types --test tests/metrika.test.ts tests/telemetry.test.ts",
     "test:browser": "playwright test",
     "review:verify": "node scripts/review-verify.mjs",
     "review:pack": "node --experimental-strip-types scripts/review-pack.mjs"

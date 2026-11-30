@@ -1,11 +1,12 @@
 import { isShipId } from '../fleet/ships.ts';
 import type { ShipId } from '../fleet/ships.ts';
 import type { Sector } from '../integrated/progression.ts';
+import { OBSTACLE_TYPES, type ObstacleType } from '../events/obstacle-type.ts';
+
+export { OBSTACLE_TYPES, obstacleType, type ObstacleType } from '../events/obstacle-type.ts';
 
 export const SCHEMA_VERSION = 1;
 export const GAME_VERSION = 'alpha-004';
-export const OBSTACLE_TYPES = ['asteroid', 'metal_debris', 'mine', 'station', 'unknown'] as const;
-export type ObstacleType = typeof OBSTACLE_TYPES[number];
 export type EndReason = 'destroyed' | 'restarted';
 
 export interface RunPosition {
@@ -100,12 +101,4 @@ export function validPayload<K extends EventName>(name: K, payload: unknown): pa
       : data.runEndReason === 'destroyed' && (!Object.hasOwn(data, 'fatalObstacle') || OBSTACLE_TYPES.includes(data.fatalObstacle as ObstacleType)));
     default: return true;
   }
-}
-
-export function obstacleType(kind: number): ObstacleType {
-  if (kind === 0 || kind === 1) return 'asteroid';
-  if (kind === 2) return 'metal_debris';
-  if (kind === 9) return 'mine';
-  if (kind === 4 || kind === 5 || kind === 6 || kind === 7 || kind === 8) return 'station';
-  return 'unknown';
 }
