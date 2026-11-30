@@ -1,3 +1,6 @@
+import type { ShardAward } from './fleet/storage.ts';
+import type { ShipId } from './fleet/ships.ts';
+
 /** Immutable presentation snapshot, independent of the already-updated saved best. */
 export interface CompletedRun {
   readonly runId: number;
@@ -6,6 +9,7 @@ export interface CompletedRun {
   readonly seed: number;
   readonly previousBest: number;
   readonly newRecord: boolean;
+  readonly progression?: ShardAward & { readonly ship: ShipId };
 }
 
 interface ResultStore { record(score: number): number }
@@ -22,10 +26,11 @@ export class RunResults {
     this.result = undefined;
   }
 
-  finish(runId: number, score: number, energy: number, seed: number, store: ResultStore): void {
+  finish(runId: number, score: number, energy: number, seed: number, store: ResultStore, award?: () => CompletedRun['progression']): void {
     if (runId !== this.runId || this.result) return;
+    const progression = award?.();
     this.result = Object.freeze({ runId, score, energy, seed, previousBest: this.previousBest,
-      newRecord: score > this.previousBest });
+      newRecord: score > this.previousBest, ...(progression ? { progression: Object.freeze(progression) } : {}) });
     store.record(score);
   }
 

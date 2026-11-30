@@ -17,6 +17,11 @@ import { AudioManager } from './audio/audio-manager.ts';
 import { SoundPanel } from './audio/sound-panel.ts';
 import { FeedbackOrchestrator } from './feedback/orchestrator.ts';
 import { OnboardingProgress, openingOf } from './onboarding.ts';
+import { IntegratedModel } from './integrated/model.ts';
+import { FleetStorage } from './fleet/storage.ts';
+import { FleetModels } from './fleet/models.ts';
+import { Hangar } from './fleet/hangar.ts';
+import { PHASE_DRIVE } from './fleet/ships.ts';
 
 export class Game {
   readonly model: GameModel;
@@ -39,6 +44,10 @@ export class Game {
   private pendingResultsCue = false;
   private readonly results = new RunResults();
   private readonly onboardingProgress = new OnboardingProgress(() => localStorage, location.search);
+  private readonly hangar?: Hangar;
+  private readonly fleetModels?: FleetModels;
+  private readonly rewardSession?: string;
+  private endedRun?: number;
 
   constructor(assets: AssetManager, locale: Localization, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory, model: GameModel = new GameModel()) {
     this.model = model;
@@ -54,7 +63,11 @@ export class Game {
       sound: cue => this.audio.playCue(cue),
       gameOver: delay => { if (this.world.destruction.sequence.active) this.pendingResultsCue = true; else this.audio.play('gameOver', delay); },
       hud: event => {
-        if (event.type === 'run.started') this.results.begin(event.payload.runId, this.platform.scores.best);
+        if (event.type === 'run.started') {
+          this.endedRun = undefined;
+          this.results.begin(event.payload.runId, this.platform.scores.best);
+        }
+        if (event.type === 'run.ended') this.endedRun = event.payload.runId;
         this.ui.feedback(event);
       },
       collision: event => this.world.collisionFeedback(event),
@@ -63,6 +76,20 @@ export class Game {
     this.input = new InputManager(canvas, element('joystick'), () => this.model.state === 'PLAYING', () => this.togglePause());
     this.soundPanel = new SoundPanel(this.audio, locale, () => this.pause('pause.audio'));
     const options = { signal: this.events.signal };
+    if (model instanceof IntegratedModel) {
+      const models = new FleetModels(assets);
+      const showcase = this.world.enableShowcase(models.clone('standard'));
+      this.fleetModels = models;
+      this.hangar = new Hangar(new FleetStorage(), models, showcase, locale,
+        () => this.model.state === 'MENU' && !this.soundPanel.open);
+      this.rewardSession = crypto.getRandomValues(new Uint32Array(4)).join('-');
+      element('phase-drive').addEventListener('click', () => this.activatePhase(model), options);
+      window.addEventListener('keydown', event => {
+        if (event.code !== PHASE_DRIVE.key || event.repeat || event.ctrlKey || event.metaKey || event.altKey
+          || (event.target instanceof HTMLElement && event.target.matches('input, textarea, select, [contenteditable]'))) return;
+        if (this.activatePhase(model)) event.preventDefault();
+      }, options);
+    }
     locale.onChange(() => {
       this.ui.refreshLanguage(this.model, this.platform.scores.best, this.pauseReason, this.results.completed);
       this.soundPanel.update();
@@ -72,7 +99,11 @@ export class Game {
     element('menu').addEventListener('pointerdown', menuAudio, options);
     element('menu').addEventListener('keydown', menuAudio, options);
     element('launch').addEventListener('click', () => this.start(), options);
-    element('restart-pause').addEventListener('click', () => { if(this.model.state==='PAUSED'){this.model.state='GAME_OVER';this.start();} }, options);
+    element('restart-pause').addEventListener('click', () => {
+      if (this.model.state !== 'PAUSED' || this.contextLost || this.soundPanel.open) return;
+      this.model.state = 'GAME_OVER';
+      this.start();
+    }, options);
     element('replay').addEventListener('click', () => this.start(), options);
     element('back-menu').addEventListener('click', () => this.returnToMenu(), options);
     element('skip-destruction').addEventListener('click', () => this.skipDestruction(), options);
@@ -150,6 +181,7 @@ export class Game {
 
   private start(): void {
     if (this.contextLost || this.soundPanel.open || (this.model.state !== 'MENU' && this.model.state !== 'GAME_OVER') || this.world.destruction.sequence.active) return;
+    if (this.model.state === 'MENU' && this.hangar && !this.hangar.readyToLaunch()) return;
     const parameter = new URLSearchParams(window.location.search).get('seed');
     const parsed = parameter === null || parameter.trim() === '' ? NaN : Number(parameter);
     const seed = Number.isFinite(parsed) ? parsed >>> 0 : crypto.getRandomValues(new Uint32Array(1))[0]!;
@@ -159,7 +191,11 @@ export class Game {
     this.model.setRecordBaseline(this.platform.scores.best);
     const opening = openingOf(this.model);
     if (opening) opening.enabled = this.onboardingProgress.take();
-    this.model.start(seed);
+    if (this.model instanceof IntegratedModel && this.hangar && this.fleetModels) {
+      const id = this.model.state === 'MENU' ? this.hangar.fleet.equipped : this.model.shipId;
+      this.world.setFlightShip(id, () => this.fleetModels!.clone(id));
+      this.model.start(seed, id);
+    } else this.model.start(seed);
     this.world.reset();
     this.model.events.flush();
     this.feedback.flush();
@@ -185,7 +221,7 @@ export class Game {
   }
 
   private togglePause(): void {
-    if (this.soundPanel.open) return;
+    if (this.soundPanel.open || this.hangar?.isOpen) return;
     if (this.model.state === 'PLAYING') this.pause('pause.manual', true);
     else if (this.model.state === 'PAUSED') this.resume();
   }
@@ -198,6 +234,7 @@ export class Game {
     this.feedback.reset();
     this.world.reset();
     this.results.clear();
+    this.hangar?.showEquipped();
     this.syncState();
     this.audio.activate();
   }
@@ -207,8 +244,15 @@ export class Game {
     const cinematic = this.model.state === 'GAME_OVER' && this.world.destruction.sequence.active;
     if (!changed && this.shownCinematic === cinematic) return;
     this.input.clear();
-    if (changed && this.model.state === 'GAME_OVER') this.results.finish(this.model.runId,
-      this.model.score, fragmentsOf(this.model)?.count ?? 0, this.model.seed, this.platform.scores);
+    if (changed && this.model.state === 'GAME_OVER') {
+      const energy = fragmentsOf(this.model)?.count ?? 0;
+      const ship = this.model instanceof IntegratedModel ? this.model.shipId : undefined;
+      const fleet = this.hangar?.fleet;
+      const runId = this.model.runId;
+      this.results.finish(runId, this.model.score, energy, this.model.seed, this.platform.scores, fleet && ship
+        ? () => ({ ...(this.endedRun === runId ? fleet.award(`${this.rewardSession}/${runId}`, energy) : { earned: 0, reserve: fleet.reserve }), ship })
+        : undefined);
+    }
     if (changed) this.platform.gameplayChanged(this.model.state === 'PLAYING');
     if (this.shownCinematic && !cinematic && this.pendingResultsCue) { this.pendingResultsCue = false; this.audio.play('gameOver'); }
     this.shownCinematic = cinematic;
@@ -222,6 +266,12 @@ export class Game {
     this.world.destruction.skip(); this.syncState();
   }
 
+  private activatePhase(model: IntegratedModel): boolean {
+    if (this.contextLost || this.soundPanel.open || !model.activatePhase()) return false;
+    this.ui.updateDrive(model);
+    return true;
+  }
+
   dispose(): void {
     this.loop.stop();
     this.feedback.dispose();
@@ -229,10 +279,12 @@ export class Game {
     this.input.dispose();
     this.hints.dispose();
     this.events.abort();
+    this.hangar?.dispose();
     this.soundPanel.dispose();
     this.audio.dispose();
     this.resizeObserver.disconnect();
     this.world.dispose();
+    this.fleetModels?.dispose();
     this.assets.dispose();
     this.platform.gameplayChanged(false);
   }

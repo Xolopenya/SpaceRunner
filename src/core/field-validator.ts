@@ -64,6 +64,7 @@ function prepare(raw: FieldValidationContext, options: ValidationOptions, metric
   const margin = options.margin ?? L.margin, policy = options.structuralPolicy ?? 'generator';
   const root = initial(raw);
   if (![root.x, root.y, root.vx, root.vy, root.elapsed, root.distance].every(Number.isFinite) || root.elapsed < 0 || root.elapsed > 1e9 || root.distance < 0 || root.distance > 1e11
+    || (root.steeringScale !== undefined && (!Number.isFinite(root.steeringScale) || root.steeringScale <= 0 || root.steeringScale > 1))
     || Math.abs(root.x) > CONFIG.bounds.x || Math.abs(root.y) > CONFIG.bounds.y || Math.hypot(root.vx, root.vy) > CONFIG.ship.maxSpeed + 1e-12
     || !validInput(raw.input) || !Number.isFinite(margin) || margin < 0 || margin > 1
     || (policy !== 'generator' && policy !== 'synthetic-fixture')

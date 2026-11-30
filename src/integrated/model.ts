@@ -10,6 +10,8 @@ import { ADAPTIVE_GEOMETRY } from '../experiments/adaptive-homing/transaction.ts
 import { IntegratedCollision, IntegratedPrediction } from './collision.ts';
 import { withOpening } from '../onboarding.ts';
 import type { OpeningSource } from '../onboarding.ts';
+import { PHASE_DRIVE, SHIPS } from '../fleet/ships.ts';
+import type { ShipId } from '../fleet/ships.ts';
 
 export const INTEGRATED_GEOMETRY: ValidationGeometry = Object.freeze<ValidationGeometry>({
   ...ADAPTIVE_GEOMETRY, version: `integrated-compound-homing-v1/${SHIP_COLLIDER.version}`, shipProfile: SHIP_COLLIDER,
@@ -55,6 +57,9 @@ export class IntegratedModel extends ReleaseModel {
   readonly homing: AdaptiveSource;
   readonly onboarding: OpeningSource;
   protected override readonly collisions: IntegratedCollision;
+  #shipId: ShipId = 'standard';
+  #phaseUntil = 0;
+  #phaseReadyAt = 0;
   constructor() {
     const homing = new AdaptiveSource(false, 'balanced');
     const onboarding = withOpening(integratedSource(homing), INTEGRATED_GEOMETRY);
@@ -65,4 +70,34 @@ export class IntegratedModel extends ReleaseModel {
   beginPlanningFrame(): void { this.homing.planningFrame.begin(); }
   finishPlanningFrame(dt: number): void { this.homing.planningFrame.finish(dt); }
   override dispose(): void { super.dispose(); this.homing.reset(); }
+
+  get shipId(): ShipId { return this.#shipId; }
+  get maxHull(): number { return SHIPS[this.#shipId].hull; }
+  get phaseActive(): boolean { return this.elapsed < this.#phaseUntil && this.invulnerability > 0; }
+  get phaseCooldown(): number { return Math.max(0, this.#phaseReadyAt - this.elapsed); }
+
+  override start(seed: number, shipId: ShipId = 'standard'): void {
+    if (this.state !== 'MENU' && this.state !== 'GAME_OVER') return;
+    this.#shipId = shipId;
+    this.#phaseUntil = this.#phaseReadyAt = 0;
+    this.ship.steeringScale = SHIPS[shipId].steering;
+    super.start(seed);
+    this.hull = this.maxHull;
+  }
+
+  activatePhase(): boolean {
+    if (this.state !== 'PLAYING' || this.shipId !== 'specter' || this.phaseCooldown > 0 || this.invulnerability > 0) return false;
+    this.#phaseUntil = this.elapsed + PHASE_DRIVE.duration;
+    this.#phaseReadyAt = this.elapsed + PHASE_DRIVE.cooldown;
+    this.invulnerability = PHASE_DRIVE.duration;
+    return true;
+  }
+
+  override returnToMenu(): boolean {
+    if (!super.returnToMenu()) return false;
+    this.#phaseUntil = this.#phaseReadyAt = 0;
+    this.#shipId = 'standard';
+    this.ship.steeringScale = 1;
+    return true;
+  }
 }

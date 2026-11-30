@@ -6,6 +6,7 @@ import { HUD_PICKUP_SECONDS } from './feedback/settings.ts';
 import type { CompletedRun } from './run-results.ts';
 import { openingStage } from './onboarding.ts';
 import type { Localization } from './i18n/index.ts';
+import { IntegratedModel } from './integrated/model.ts';
 
 export type PauseMessage = 'pause.manual' | 'pause.audio' | 'pause.blur' | 'pause.hidden' | 'pause.graphicsLost' | 'pause.graphicsRestored';
 
@@ -40,6 +41,9 @@ export class HUD {
   private readonly pausedPips = Array.from(this.pausedHull.children);
   private readonly hullCount = element('hull-count');
   private readonly pausedHullCount = element('paused-hull-count');
+  private readonly hullMaximums = document.querySelectorAll<HTMLElement>('[data-hull-max]');
+  private readonly drive = element<HTMLButtonElement>('phase-drive');
+  private readonly driveLabel = element('phase-drive-label');
   private readonly hint = element('flight-hint');
   private readonly damage = element('damage');
   private readonly damageTitle = element('damage-title');
@@ -51,6 +55,8 @@ export class HUD {
   private lastPhase = 0;
   private lastScore = -1;
   private lastHull = -1;
+  private lastMaxHull = -1;
+  private lastDrive = '';
   private lastSpeed = -1;
   private lastHit = false;
   private pickupAt = -1;
@@ -104,6 +110,8 @@ export class HUD {
     element('pause').hidden = state !== 'PLAYING';
     this.telemetry.hidden = state !== 'PLAYING';
     this.renderSummary(model, best, pauseReason, result);
+    this.renderHull(model);
+    this.updateDrive(model);
     text(element('final-energy'), String(result?.energy ?? fragmentsOf(model)?.count ?? 0).padStart(2, '0'));
     const newRecord = state === 'GAME_OVER' && result?.newRecord === true;
     element('new-record').hidden = !newRecord;
@@ -116,7 +124,9 @@ export class HUD {
   refreshLanguage(model: GameModel, best: number, pauseReason: PauseMessage, result?: CompletedRun): void {
     this.renderSummary(model, best, pauseReason, result);
     this.renderDistance(model.score);
-    this.renderHullCopy(model.hull);
+    this.renderHullCopy(model.hull, this.maximumHull(model));
+    this.lastDrive = '';
+    this.updateDrive(model);
     this.renderSpeed(Math.round(model.speed));
     this.renderPhase(this.lastPhase || 1);
     if (this.pickupDelta) text(this.energyPlus, this.locale.t('hud.pickup', { count: this.locale.formatNumber(this.pickupDelta) }));
@@ -133,6 +143,13 @@ export class HUD {
       : this.locale.t('results.firstRecord'));
     text(element('pause-reason'), this.locale.t(pauseReason));
     text(element('seed'), this.locale.t('results.route', { seed: result?.seed ?? model.seed }));
+    const progression = result?.progression;
+    element('result-progression').hidden = !progression;
+    if (progression) {
+      text(element('result-ship'), this.locale.t(`ship.${progression.ship}`));
+      text(element('result-gain'), this.locale.t('results.reserveGain', { earned: this.locale.formatNumber(progression.earned) }));
+      text(element('result-reserve'), this.locale.t('results.reserveTotal', { reserve: this.locale.formatNumber(progression.reserve) }));
+    }
   }
 
   private renderPhase(phase: number): void {
@@ -147,10 +164,46 @@ export class HUD {
     score(this.pausedScore, formatted);
   }
 
-  private renderHullCopy(hull: number): void {
-    const value = this.locale.t('hud.hullValue', { current: hull, max: 3 });
+  private maximumHull(model: GameModel): number { return model instanceof IntegratedModel ? model.maxHull : 3; }
+
+  private renderHullCopy(hull: number, max: number): void {
+    const value = this.locale.t('hud.hullValue', { current: hull, max });
     for (const meter of [this.hull, this.pausedHull]) meter.setAttribute('aria-valuetext', value);
     text(this.damageTitle, this.locale.t(hull <= 1 ? 'damage.critical' : 'damage.hit'));
+  }
+
+  private renderHull(model: GameModel): void {
+    const max = this.maximumHull(model);
+    if (this.lastHull === model.hull && this.lastMaxHull === max) return;
+    this.lastHull = model.hull;
+    this.lastMaxHull = max;
+    for (const meter of [this.hull, this.pausedHull]) {
+      meter.setAttribute('aria-valuenow', String(model.hull));
+      meter.setAttribute('aria-valuemax', String(max));
+      meter.closest<HTMLElement>('.hull-block')!.dataset.critical = String(model.hull <= 1);
+    }
+    for (const pips of [this.hullPips, this.pausedPips]) pips.forEach((pip, index) => {
+      (pip as HTMLElement).hidden = index >= max;
+      pip.classList.toggle('lost', index >= model.hull);
+    });
+    for (const suffix of this.hullMaximums) text(suffix, `/${max}`);
+    text(this.hullCount, String(model.hull));
+    text(this.pausedHullCount, String(model.hull));
+    this.renderHullCopy(model.hull, max);
+  }
+
+  updateDrive(model: GameModel): void {
+    const available = model instanceof IntegratedModel && model.shipId === 'specter' && model.state === 'PLAYING';
+    if (this.drive.hidden === available) this.drive.hidden = !available;
+    if (!available) return;
+    const seconds = Math.ceil(model.phaseCooldown);
+    const state = model.phaseActive ? 'active' : seconds > 0 ? 'cooldown' : model.invulnerability > 0 ? 'protected' : 'ready';
+    const key = state === 'cooldown' ? `cooldown-${seconds}` : state;
+    if (key === this.lastDrive) return;
+    this.lastDrive = key;
+    this.drive.dataset.phase = state;
+    this.drive.setAttribute('aria-disabled', String(state !== 'ready'));
+    text(this.driveLabel, state === 'cooldown' ? this.locale.t('ability.cooldown', { seconds }) : this.locale.t(`ability.${state}`));
   }
 
   private renderSpeed(speed: number): void {
@@ -185,19 +238,10 @@ export class HUD {
       this.lastScore = model.score;
       this.renderDistance(model.score);
     }
-    if (this.lastHull !== model.hull) {
-      this.lastHull = model.hull;
-      for (const meter of [this.hull, this.pausedHull]) {
-        meter.setAttribute('aria-valuenow', String(model.hull));
-        meter.closest<HTMLElement>('.hull-block')!.dataset.critical = String(model.hull <= 1);
-      }
-      for (const pips of [this.hullPips, this.pausedPips]) pips.forEach((pip, index) => pip.classList.toggle('lost', index >= model.hull));
-      text(this.hullCount, String(model.hull));
-      text(this.pausedHullCount, String(model.hull));
-      this.renderHullCopy(model.hull);
-    }
+    this.renderHull(model);
+    this.updateDrive(model);
     const hintHidden = model.state !== 'PLAYING' || model.elapsed > 9 || !!stage;
-    const damageHidden = model.state !== 'PLAYING' || model.invulnerability <= 0;
+    const damageHidden = model.state !== 'PLAYING' || model.invulnerability <= 0 || (model instanceof IntegratedModel && model.phaseActive);
     if (this.hint.hidden !== hintHidden) this.hint.hidden = hintHidden;
     if (this.damage.hidden !== damageHidden) this.damage.hidden = damageHidden;
     const hit = !this.damage.hidden;

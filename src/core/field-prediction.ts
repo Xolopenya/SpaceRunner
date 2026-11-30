@@ -6,7 +6,7 @@ import { HazardCollision } from './hazard-collision.ts';
 import type { Axis } from './ship.ts';
 import type { AdaptiveMineState, PlannedHazard } from './field-types.ts';
 
-export interface FlightState { release?: true; x: number; y: number; vx: number; vy: number; elapsed: number; distance: number; homing?: Readonly<AdaptiveMineState> }
+export interface FlightState { release?: true; x: number; y: number; vx: number; vy: number; steeringScale?: number; elapsed: number; distance: number; homing?: Readonly<AdaptiveMineState> }
 
 /** Private shadow Ship, never the live player. Exact GameModel update ordering. */
 export class FlightPrediction {
@@ -29,7 +29,7 @@ export class FlightPrediction {
 
   private lateral(state: FlightState, input: Readonly<Axis>): void {
     this.ship.x = state.x; this.ship.y = state.y; this.ship.vx = state.vx; this.ship.vy = state.vy;
-    this.ship.update(CONFIG.step, input);
+    this.ship.update(CONFIG.step, input, state.steeringScale);
     state.x = this.ship.x; state.y = this.ship.y; state.vx = this.ship.vx; state.vy = this.ship.vy;
   }
 

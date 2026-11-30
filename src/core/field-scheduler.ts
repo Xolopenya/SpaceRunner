@@ -43,7 +43,8 @@ export interface PublicationObservation {
   readonly metrics: Readonly<ValidationMetrics>;
 }
 const rootCopy = (r: SchedulerRoot): SchedulerRoot => Object.freeze({
-  player: Object.freeze({ x: r.player.x, y: r.player.y, vx: r.player.vx, vy: r.player.vy }),
+  player: Object.freeze({ x: r.player.x, y: r.player.y, vx: r.player.vx, vy: r.player.vy,
+    ...(r.player.steeringScale === undefined || r.player.steeringScale === 1 ? {} : { steeringScale: r.player.steeringScale }) }),
   input: Object.freeze({ x: r.input.x, y: r.input.y }), elapsed: r.elapsed, distance: r.distance,
   ...(r.release?{release:true as const}:{}), ...(r.homing?{homing:Object.freeze({...r.homing})}:{}) });
 const zeroMetrics = (): ValidationMetrics => ({ propagations: 0, narrowQueries: 0, broadPhaseSkips: 0, clockSteps: 0,
@@ -56,7 +57,7 @@ export function forecastPublication(root: SchedulerRoot, inputs?: readonly Contr
   if(root.homing)throw new RangeError('Feedback forecasts require coupled dynamics');
   if (inputs && (inputs.length > L.horizonTicks || inputs.some(r => !Number.isInteger(r.ticks) || r.ticks < 1 || r.ticks > L.horizonTicks
     || !Number.isFinite(r.input.x) || !Number.isFinite(r.input.y) || Math.abs(r.input.x) > 1 || Math.abs(r.input.y) > 1))) throw new RangeError('Invalid bounded forecast controls');
-  const state = { ...root.player, elapsed: root.elapsed, distance: root.distance, ...(root.release?{release:true as const}:{}) }, prediction = new FlightPrediction();
+  const state = { ...rootCopy(root).player, elapsed: root.elapsed, distance: root.distance, ...(root.release?{release:true as const}:{}) }, prediction = new FlightPrediction();
   let run = 0, left = inputs?.[0]?.ticks ?? 0, input = root.input;
   for (let tick = 0; tick < S.publicationTicks; tick++) {
     while (inputs && left === 0 && run < inputs.length) { run++; left = inputs[run]?.ticks ?? 0; }

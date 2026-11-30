@@ -16,7 +16,7 @@
       <div class="vignette" aria-hidden="true"></div>
       <section id="hud" class="hud" data-i18n-label="hud.status" hidden>
         <div class="hull-instruments">
-          <div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="hull" class="hull" role="meter" data-i18n-label="hud.hullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small>/3</small></span></div></div>
+          <div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="hull" class="hull" role="meter" data-i18n-label="hud.hullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i><i hidden></i><i hidden></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small data-hull-max>/3</small></span></div></div>
           <div id="hud-status" class="hud-status">
             <div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label" data-i18n="hud.energy"></span><strong id="energy-count" role="status" aria-live="polite" aria-atomic="true" data-i18n-label="hud.energyCount">00</strong><span id="energy-plus" class="energy-plus" aria-hidden="true"></span></div>
             <div id="phase-label" class="phase-label"></div>
@@ -26,6 +26,7 @@
         <div class="distance-block"><span class="label" data-i18n="hud.distance"></span><div class="number-line"><strong id="distance">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div>
         <button id="pause" class="pause-button" data-i18n-label="hud.pauseFlight" hidden><span class="pause-mark" aria-hidden="true"></span><span data-i18n="hud.pause"></span></button>
       </section>
+      <button id="phase-drive" class="phase-drive" type="button" hidden><span id="phase-drive-label"></span><kbd class="desktop-control" aria-hidden="true">F</kbd></button>
       <section id="loading" class="loading" aria-labelledby="loading-title"><span class="mode-label" lang="en" data-i18n="game.brand"></span><h1 id="loading-title" data-i18n="loading.title"></h1><p id="loading-message" role="status"></p><button id="retry" class="primary" hidden><span data-i18n="loading.retry"></span><span aria-hidden="true">↻</span></button></section>
       <section id="menu" class="overlay menu" aria-labelledby="menu-title" hidden>
         <div class="menu-copy">
@@ -41,6 +42,17 @@
             <div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="hud.pause"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div>
           </div>
         </div>
+        <aside id="menu-fleet" class="menu-fleet" data-i18n-label="hangar.preview" hidden>
+          <div class="fleet-preview-controls">
+            <button id="preview-prev" class="fleet-arrow" type="button" data-i18n-label="hangar.previous">‹</button>
+            <div class="fleet-preview-name"><strong id="preview-ship"></strong><span id="preview-status"></span></div>
+            <button id="preview-next" class="fleet-arrow" type="button" data-i18n-label="hangar.next">›</button>
+          </div>
+          <div class="fleet-menu-tools">
+            <button id="open-hangar" type="button" class="text-button"><span data-i18n="hangar.title"></span><span aria-hidden="true">↗</span></button>
+            <div class="fleet-menu-balance"><span class="label" data-i18n="hangar.reserve"></span><strong id="menu-reserve"></strong></div>
+          </div>
+        </aside>
         <aside class="menu-record record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="menu-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div></aside>
       </section>
       <section id="paused" class="overlay paused" aria-labelledby="paused-title" hidden>
@@ -48,10 +60,10 @@
           <div class="state-heading"><span class="state-label" data-i18n="pause.label"></span><h2 id="paused-title" class="state-title"><span data-i18n="pause.titleFirst"></span><br /> <span data-i18n="pause.titleSecond"></span></h2><p id="pause-reason" class="state-description"></p></div>
           <div class="state-actions"><button id="restart-pause" class="text-button" data-i18n="pause.restart"></button><button id="resume" class="primary"><span data-i18n="pause.resume"></span><span aria-hidden="true">→</span></button><button class="sound-open text-button" data-sound-open></button><div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="pause.resumeKey"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div></div>
         </div>
-        <div class="paused-metrics"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="paused-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div><div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="paused-hull" class="hull" role="meter" data-i18n-label="hud.pausedHullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="paused-hull-count">3</span><small>/3</small></span></div></div></div>
+        <div class="paused-metrics"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="paused-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div><div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="paused-hull" class="hull" role="meter" data-i18n-label="hud.pausedHullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i><i hidden></i><i hidden></i></div><span class="hull-count" aria-hidden="true"><span id="paused-hull-count">3</span><small data-hull-max>/3</small></span></div></div></div>
       </section>
       <section id="game-over" class="overlay game-over" aria-labelledby="over-title" hidden>
-        <div class="state-copy"><div class="state-heading"><span id="result-label" class="state-label" data-i18n="results.hullDepleted"></span><span id="new-record" class="state-label" role="status" data-i18n="results.newRecord" hidden></span><h2 id="over-title" class="state-title" data-i18n="results.title"></h2></div><div class="result"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="final-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div><div class="result-energy"><span class="label" data-i18n="results.energy"></span><strong id="final-energy">00</strong></div><div class="state-actions results-actions"><button id="replay" class="primary"><span data-i18n="results.replay"></span><span aria-hidden="true">↗</span></button><button id="back-menu" class="text-button results-menu"><span data-i18n="results.menu"></span><span aria-hidden="true">↩</span></button><p id="seed" class="route"></p></div></div>
+        <div class="state-copy"><div class="state-heading"><span id="result-label" class="state-label" data-i18n="results.hullDepleted"></span><span id="new-record" class="state-label" role="status" data-i18n="results.newRecord" hidden></span><h2 id="over-title" class="state-title" data-i18n="results.title"></h2></div><div class="result"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="final-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div><div class="result-energy"><span class="label" data-i18n="results.energy"></span><strong id="final-energy">00</strong></div><p id="result-progression" class="result-progression" hidden><span id="result-ship"></span><span id="result-gain"></span><span id="result-reserve"></span></p><div class="state-actions results-actions"><button id="replay" class="primary"><span data-i18n="results.replay"></span><span aria-hidden="true">↗</span></button><button id="back-menu" class="text-button results-menu"><span data-i18n="results.menu"></span><span aria-hidden="true">↩</span></button><p id="seed" class="route"></p></div></div>
         <aside class="record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="final-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div><p id="record-comparison" class="record-comparison" hidden></p></aside>
       </section>
       <div id="flight-hint" class="flight-hint" hidden><span class="desktop-control" data-i18n="controls.flightDesktop"></span><span class="touch-control" data-i18n="controls.flightTouch"></span><span class="hint-divider" aria-hidden="true">·</span><span data-i18n="controls.avoid"></span></div>
@@ -64,6 +76,28 @@
       <div id="joystick" class="joystick" aria-hidden="true" hidden><i></i></div>
       <button id="skip-destruction" class="destruction-skip" hidden><span data-i18n="results.skip"></span> <kbd data-i18n="controls.space"></kbd></button>
       <div id="telemetry" class="flight-speed" hidden></div>
+      <dialog id="hangar" class="hangar" aria-labelledby="hangar-title">
+        <header class="hangar-header">
+          <h2 id="hangar-title" data-i18n="hangar.title"></h2>
+          <button id="hangar-close" class="text-button" type="button" data-i18n-label="hangar.close">×</button>
+        </header>
+        <div class="hangar-reserve"><span class="label" data-i18n="hangar.reserve"></span><strong id="hangar-balance"></strong></div>
+        <div class="hangar-roster" role="group" data-i18n-label="hangar.roster">
+          <button type="button" data-preview="standard" data-i18n="ship.standard"></button>
+          <button type="button" data-preview="bastion" data-i18n="ship.bastion"></button>
+          <button type="button" data-preview="specter" data-i18n="ship.specter"></button>
+        </div>
+        <div class="hangar-ship">
+          <div class="hangar-ship-info"><h3 id="hangar-ship"></h3><span id="hangar-state" class="state-label"></span></div>
+          <p id="hangar-hull" class="label"></p>
+          <p id="hangar-trait"></p>
+        </div>
+        <div class="hangar-purchase">
+          <p id="hangar-price"></p>
+          <button id="hangar-action" class="primary" type="button"></button>
+        </div>
+        <p id="hangar-note" role="status"></p>
+      </dialog>
       <dialog id="sound-settings" class="sound-dialog" aria-labelledby="sound-title" aria-describedby="sound-status">
         <header class="sound-heading"><h2 id="sound-title" data-i18n="audio.title"></h2><button id="sound-close" class="text-button" data-i18n-label="audio.closeLabel"><span data-i18n="audio.close"></span><span aria-hidden="true">×</span></button></header>
         <p id="sound-status" role="status"></p>

@@ -1,5 +1,14 @@
 # Third-party asset provenance
 
+## ALPHA-002 — Hangar ships, 2026-11-30
+
+Bastion uses Kenney's **Speeder D** and Specter uses **Speeder B**. Both files were extracted from the existing local Space Kit 2.0 archive described below. They retain the original GLB bytes and use the shipped [Kenney CC0 notice](../public/assets/kenney-space/LICENSE.txt). The in-memory hull colors, shared 2.8 m width and Bastion's 0.14 m aft adjustment are set in the fleet loader. The pedestal is original Three.js geometry.
+
+| Asset | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `craft_speederD.glb` | 22,876 | `a5780b9f6cc40d6f348f4211bb43c9501fa199729197361be6bfb522a42c56ad` |
+| `craft_speederB.glb` | 19,140 | `146aa14e340bf3d1884d184fe58dc65d367a8a8974faa8a953b8680abc310314` |
+
 ## VISUAL-007B — contained energy shard and station materials, 2026-11-10
 
 Original contained-shard procedural geometry authored by Codex for Space Runner

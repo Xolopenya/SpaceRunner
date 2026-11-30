@@ -11,17 +11,21 @@ export class Ship {
   y = 0;
   vx = 0;
   vy = 0;
+  #steeringScale = 1;
+
+  get steeringScale(): number { return this.#steeringScale; }
+  set steeringScale(scale: number) { this.#steeringScale = scale; }
 
   reset(): void {
     this.x = this.y = this.vx = this.vy = 0;
   }
 
-  update(dt: number, axis: Axis): void {
+  update(dt: number, axis: Axis, steeringScale = this.#steeringScale): void {
     const length = Math.max(1, Math.hypot(axis.x, axis.y));
     const ax = axis.x / length;
     const ay = axis.y / length;
-    this.vx = approach(this.vx, ax * CONFIG.ship.maxSpeed, (ax ? CONFIG.ship.acceleration : CONFIG.ship.braking) * dt);
-    this.vy = approach(this.vy, ay * CONFIG.ship.maxSpeed, (ay ? CONFIG.ship.acceleration : CONFIG.ship.braking) * dt);
+    this.vx = approach(this.vx, ax * CONFIG.ship.maxSpeed, (ax ? CONFIG.ship.acceleration * steeringScale : CONFIG.ship.braking) * dt);
+    this.vy = approach(this.vy, ay * CONFIG.ship.maxSpeed, (ay ? CONFIG.ship.acceleration * steeringScale : CONFIG.ship.braking) * dt);
     // Constrain the combined speed, including while changing direction.
     const velocityScale = Math.max(1, Math.hypot(this.vx, this.vy) / CONFIG.ship.maxSpeed);
     this.vx /= velocityScale;

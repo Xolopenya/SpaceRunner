@@ -78,7 +78,7 @@ export class ImpactVFX {
 
   cancel(): void { this.life = 0; this.particles.visible = this.flash.visible = false; }
 
-  update(ship: THREE.Vector3, invulnerability: number, elapsed: number, dt: number, quality: VisualQuality, orientation?: THREE.Quaternion): void {
+  update(ship: THREE.Vector3, invulnerability: number, elapsed: number, dt: number, quality: VisualQuality, orientation?: THREE.Quaternion, phasing = false): void {
     this.age += dt;
     this.life = Math.max(0, this.life - dt);
     const age = this.preset.duration - this.life;
@@ -103,6 +103,7 @@ export class ImpactVFX {
     this.shield.visible = invulnerability > 0;
     const uniforms = this.shield.material.uniforms;
     uniforms.age!.value = this.age; uniforms.time!.value = elapsed; uniforms.reduced!.value = reduced;
+    uniforms.phaseMode!.value = phasing ? 1 : 0;
     uniforms.alpha!.value = Math.min(1, this.age / P.field.attack) * Math.min(1, invulnerability / P.field.release)
       * (P.field.sustain + (P.field.burst - P.field.sustain) * Math.exp(-this.age * 8)) * (reduced ? .6 : 1);
     // Nonfatal impact is localized in the field itself; fatal contact has a short

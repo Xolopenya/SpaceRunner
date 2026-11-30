@@ -1,5 +1,14 @@
 # Delivery checklist
 
+## ALPHA-002 — Hangar, ships, and shard reserve, 2026-11-30
+
+- [x] Created `feature/alpha-002-hangar-ships-economy` from `82e537b2f2fef0d8279482c1ed38670bc3afe3b5`, with ALPHA-001 localization and the Space Runner title in both languages.
+- [x] Added a bilingual hangar and a rotating ship preview in the existing scene. Standard starts unlocked with 3 HP. Bastion costs 9 shards and has 5 HP and 12% less steering acceleration. Specter costs 15 shards and has 2 HP and a phase drive for keyboard and touch.
+- [x] Added a saved shard reserve, ownership, and equipped ship. Completed runs deposit collected shards at death and show both the gain and total in results. A pause restart clears the unfinished run's energy.
+- [x] Typecheck, production build and all 394 unit tests pass. The final full Chrome suite passes all 178 cases with zero retries or skips. The archived Standard comparison matches per-tick flight state and the final event sequence for three seeds.
+- [x] Verified menu and hangar layouts in English and Russian at all ten requested sizes, including the Russian purchase action at 667×320. The review includes desktop and emulated touch in Chrome.
+- [x] Matched native Chrome samples measured about 60 FPS in the menu, the hangar, and flight on every ship. Frame-time p95 was 17.0–17.1 ms. Repeated preview switches and seven restarts retained stable renderer and event subscriber counts. A paired real-mine replay verifies that the phase drive suppresses damage while the mine remains active.
+
 ## ALPHA-001 — Russian and English localization, 2026-11-30
 
 - [x] Created `feature/alpha-001-localization` from `ea6b4eb98c4238984b30ff42c4e634d68fdcb92f`, with results navigation, interactive onboarding and the Combined C default. Verified local and live GitHub main at `d168b5e`. Preserved unrelated workspace files.

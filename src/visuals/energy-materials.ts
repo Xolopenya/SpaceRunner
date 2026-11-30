@@ -38,9 +38,9 @@ export function energySurface(role: 'core' | 'wave' | 'haze', tint = 0x70dfff, h
 
 export function protectionMaterial(): ShaderMaterial {
   return new ShaderMaterial({ transparent: true, depthWrite: false, side: FrontSide, blending: AdditiveBlending,
-    uniforms: { age: { value: 10 }, time: { value: 0 }, alpha: { value: 0 }, reduced: { value: 0 }, direction: { value: new Vector3(0, 0, 1) } },
+    uniforms: { age: { value: 10 }, time: { value: 0 }, alpha: { value: 0 }, reduced: { value: 0 }, phaseMode: { value: 0 }, direction: { value: new Vector3(0, 0, 1) } },
     vertexShader: vertex,
-    fragmentShader: `varying vec3 vLocal,vNormal,vEye;uniform float age,time,alpha,reduced;uniform vec3 direction;
+    fragmentShader: `varying vec3 vLocal,vNormal,vEye;uniform float age,time,alpha,reduced,phaseMode;uniform vec3 direction;
     void main(){float rim=pow(1.0-abs(dot(normalize(vNormal),normalize(vEye))),3.5);
       float angle=acos(clamp(dot(normalize(vLocal),direction),-1.0,1.0));
       float radius=age*7.0;float ripple=exp(-pow((angle-radius)*9.0,2.0))*exp(-age*9.0);
@@ -48,7 +48,8 @@ export function protectionMaterial(): ShaderMaterial {
       float strand=pow(.5+.5*sin(vLocal.y*24.0+sin(vLocal.z*5.0)-time*(1.0-reduced)*.7),12.0);
       float broken=.6+.4*smoothstep(-.4,.6,sin(vLocal.x*9.0+vLocal.z*7.0));
       float a=alpha*(rim*(.45+strand*.25)*broken+ripple*.8+impact*.55);
-      if(a<.002)discard;gl_FragColor=vec4(mix(vec3(.10,.57,.73),vec3(.65,.94,1.0),ripple+impact),a);
+      if(a<.002)discard;vec3 impactColor=mix(vec3(.10,.57,.73),vec3(.65,.94,1.0),ripple+impact);
+      gl_FragColor=vec4(mix(impactColor,vec3(.49,.36,1.0),phaseMode),a);
       #include <colorspace_fragment>
     }`,
   });

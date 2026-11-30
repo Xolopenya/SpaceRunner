@@ -106,7 +106,7 @@ export interface FieldValidationContext {
   readonly release?: true;
   /** Actual current feedback state for the single committed adaptive mine. */
   readonly homing?: Readonly<AdaptiveMineState>;
-  readonly player: { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number };
+  readonly player: { readonly x: number; readonly y: number; readonly vx: number; readonly vy: number; readonly steeringScale?: number };
   readonly input: { readonly x: number; readonly y: number };
   readonly elapsed: number;
   readonly distance: number;

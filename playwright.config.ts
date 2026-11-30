@@ -15,6 +15,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
+    { name: 'fleet', testMatch: 'fleet.spec.ts', timeout: 120_000 },
     { name: 'localization', testMatch: 'localization.spec.ts', timeout: 120_000 },
     { name: 'boundary', testMatch: 'boundary.spec.ts', timeout: 120_000 },
     { name: 'onboarding', testMatch: 'onboarding.spec.ts', timeout: 90_000 },

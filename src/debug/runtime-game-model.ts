@@ -15,7 +15,10 @@ export class RuntimeGameModel extends GameModel {
   private observedSection = '';
   constructor(policy: FieldPolicy = 'baseline', experiment?: RuntimeEncounterSource, release = false) {
     super();
-    this.field = new RuntimeObstacleField(() => ({ player: this.ship, input: this.observedInput, elapsed: this.elapsed, distance: this.distance, ...(release?{release:true as const}:{}) }), policy, experiment);
+    this.field = new RuntimeObstacleField(() => ({
+      player: this.ship.steeringScale === 1 ? this.ship : { ...this.ship, steeringScale: this.ship.steeringScale },
+      input: this.observedInput, elapsed: this.elapsed, distance: this.distance, ...(release?{release:true as const}:{})
+    }), policy, experiment);
   }
   override step(dt: number, axis: Axis): void {
     if (this.disposed) return;

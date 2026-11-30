@@ -80,8 +80,8 @@ export class HullDamage {
     model.parent!.add(this.leaks); this.resources.track(this.leaks);
   }
 
-  setHP(hp: number, side?: number): void {
-    const stage = Math.max(0, Math.min(3, 3 - hp));
+  setHP(hp: number, side?: number, maximum = 3): void {
+    const stage = maximum === 3 ? Math.max(0, Math.min(3, 3 - hp)) : hp <= 0 ? 3 : hp >= maximum ? 0 : hp === 1 ? 2 : 1;
     if (stage > 0 && this.stage === 0) this.sideUniform.value = side === undefined || side >= 0 ? 1 : -1;
     this.stageUniform.value = stage;
   }

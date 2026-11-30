@@ -25,6 +25,10 @@ import { HullDamage } from './visuals/hull-damage.ts';
 import { CollisionVFX } from './visuals/collision-vfx.ts';
 import { ShipDestruction } from './visuals/ship-destruction.ts';
 import { FEEDBACK } from './feedback/settings.ts';
+import { IntegratedModel } from './integrated/model.ts';
+import { ShipShowcase } from './fleet/showcase.ts';
+import { SHIPS } from './fleet/ships.ts';
+import type { ShipId } from './fleet/ships.ts';
 
 export class World {
   readonly renderer: THREE.WebGLRenderer;
@@ -43,8 +47,11 @@ export class World {
   private readonly impacts: ImpactVFX;
   private readonly fragments: FragmentView;
   private readonly cameraImpulse = new CameraImpulse();
-  readonly hullDamage: HullDamage;
-  readonly destruction: ShipDestruction;
+  hullDamage: HullDamage;
+  destruction: ShipDestruction;
+  showcase?: ShipShowcase;
+  private flightShip: ShipId = 'standard';
+  private hullModel: THREE.Group;
   readonly collisionEffects: CollisionVFX;
   presentationSuspended = false;
   private breakupImpulse = false;
@@ -70,6 +77,7 @@ export class World {
     this.scene.add(rim);
 
     const hullModel = assets.clone('ship');
+    this.hullModel = hullModel;
     this.ship.add(hullModel);
     this.scene.add(this.ship);
 
@@ -144,6 +152,25 @@ export class World {
 
   setVisualModes(boundaries: BoundaryMode, reveal: RevealMode): void { this.boundaries.setMode(boundaries);this.reveal.setMode(reveal); }
 
+  enableShowcase(model: THREE.Group): ShipShowcase {
+    return this.showcase ??= new ShipShowcase(this.scene, model);
+  }
+
+  setFlightShip(id: ShipId, makeModel: () => THREE.Group): void {
+    if (id === this.flightShip) return;
+    const model = makeModel();
+    this.hullDamage.dispose();
+    this.destruction.dispose();
+    this.hullModel.removeFromParent();
+    this.ship.position.set(0, 0, 0);
+    this.ship.rotation.set(0, 0, 0);
+    this.hullModel = model;
+    this.ship.add(model);
+    this.hullDamage = new HullDamage(model);
+    this.destruction = new ShipDestruction(this.scene, model);
+    this.flightShip = id;
+  }
+
   reset(): void {
     this.reveal.reset();
     this.boundaries.reset();
@@ -162,7 +189,7 @@ export class World {
     if (event.type === 'collectible.collected') this.fragments.trigger(event.payload, preset);
     else {
       this.hullDamage.setHP(event.type === 'player.damage' ? event.payload.currentHP : 0,
-        event.payload.obstaclePosition.x - event.payload.position.x);
+        event.payload.obstaclePosition.x - event.payload.position.x, SHIPS[this.flightShip].hull);
       this.impacts.trigger(event.payload.position, event.payload.velocity.x, event.payload.velocity.y, preset, true, { x: event.payload.obstaclePosition.x - event.payload.position.x, y: event.payload.obstaclePosition.y - event.payload.position.y, z: event.payload.obstaclePosition.z });
       if (event.type === 'player.destroyed') this.destruction.trigger(event.payload, this.ship, this.quality);
       this.cameraImpulse.trigger(preset);
@@ -192,7 +219,8 @@ export class World {
     // A thin low-intensity shimmer replaces whole-ship strobing.
     this.ship.visible = true;
     this.destruction.applyShipPose(this.ship);
-    this.hullDamage.setHP(model.hull);
+    const fleet = model instanceof IntegratedModel ? model : undefined;
+    this.hullDamage.setHP(model.hull, undefined, fleet?.maxHull);
     this.hullDamage.update(model.elapsed + this.destruction.sequence.elapsed, this.quality, this.destruction.overload);
 
     this.reveal.beginFrame(model.elapsed);
@@ -217,7 +245,7 @@ export class World {
     this.engines.update(visualDelta(model.state, presentationDt, this.destruction.sequence.active), model.state, model.speed, this.quality,
       model.state === 'GAME_OVER' ? this.destruction.enginePower : this.hullDamage.enginePower(this.quality.reducedMotion),
       this.destruction.sequence.active && !this.destruction.sequence.broken);
-    this.impacts.update(this.ship.position, model.state === 'GAME_OVER' ? 0 : model.invulnerability, model.elapsed, visualDelta(model.state, presentationDt, true), this.quality, this.ship.quaternion);
+    this.impacts.update(this.ship.position, model.state === 'GAME_OVER' ? 0 : model.invulnerability, model.elapsed, visualDelta(model.state, presentationDt, true), this.quality, this.ship.quaternion, fleet?.phaseActive);
     this.collisionEffects.update(visualDelta(model.state, presentationDt, true), this.quality, model.distance);
     this.destruction.update(this.quality);
     if (this.destruction.sequence.active && this.destruction.sequence.broken && !this.breakupImpulse) { this.breakupImpulse = true; this.cameraImpulse.trigger(FEEDBACK.destroyed); }
@@ -226,6 +254,13 @@ export class World {
     // has an accumulating recurrence, so it deliberately receives no impulse.
     const shake = (model.state === 'PLAYING' || model.state === 'PAUSED' || this.destruction.sequence.active) && !this.quality.reducedMotion && this.flightCamera.mode !== 'baseline' ? this.cameraImpulse.amplitude : 0;
     this.flightCamera.update(model.ship.x, model.ship.y, model.elapsed, shake, dt);
+    if (this.showcase) {
+      this.showcase.root.visible = model.state === 'MENU';
+      if (this.showcase.root.visible) {
+        this.ship.visible = false;
+        this.showcase.update(this.camera, this.width, this.height, presentationDt, this.quality.reducedMotion);
+      }
+    }
     this.collisionDebug?.update(model);
     this.renderer.render(this.scene, this.camera);
   }
@@ -241,6 +276,7 @@ export class World {
     this.impacts.dispose();
     this.fragments.dispose();
     this.hullDamage.dispose(); this.destruction.dispose(); this.collisionEffects.dispose();
+    this.showcase?.dispose();
     this.resources.dispose();
     this.renderer.dispose();
   }
