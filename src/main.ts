@@ -1,6 +1,7 @@
 import './styles.css';
 import { Game } from './game.ts';
 import { AssetManager } from './assets/asset-manager.ts';
+import { MODEL_ASSETS } from './assets/catalog.ts';
 import type { ColliderDebugFactory, ColliderDebugView } from './debug/types.ts';
 import { MineAssetManager } from './experiments/moving-mine/assets.ts';
 import { ReleaseModel, releaseView } from './release/model.ts';
@@ -9,6 +10,8 @@ import { IntegratedView } from './integrated/view.ts';
 import { GameModel } from './core/game-model.ts';
 import type { LargeStructureView } from './experiments/large-structure/view.ts';
 import type { CameraSelector } from './debug/camera-selector.ts';
+import { Localization } from './i18n/index.ts';
+import { bindLocalization } from './i18n/dom.ts';
 
 declare global {
   interface Window { spaceRunner?: Game }
@@ -23,11 +26,18 @@ let loading = false;
 const events = new AbortController();
 const retry = document.getElementById('retry') as HTMLButtonElement;
 const message = document.getElementById('loading-message')!;
+const locale = new Localization(navigator.languages, navigator.language);
+bindLocalization(locale, events.signal);
+let loadingCopy = () => locale.t('loading.preparing');
+const renderLoading = () => { if (!game) message.textContent = loadingCopy(); };
+locale.onChange(renderLoading, events.signal);
 
 async function boot(): Promise<void> {
   if (loading || disposed || game) return;
   loading = true;
   retry.hidden = true;
+  loadingCopy = () => locale.t('loading.preparing');
+  renderLoading();
   const integrated = !import.meta.env.DEV || !new URLSearchParams(location.search).has('debug') || ['integrated','visuals','boundary'].includes(new URLSearchParams(location.search).get('debug')!);
   assets = integrated ? new MineAssetManager(import.meta.env.BASE_URL) : new AssetManager(import.meta.env.BASE_URL);
   try {
@@ -40,7 +50,11 @@ async function boot(): Promise<void> {
       }
     }
     await assets.preload((completed, total, label) => {
-      if (!disposed) message.textContent = `LOADING FLIGHT MODELS ${completed}/${total} · ${label}`;
+      if (disposed) return;
+      const id = MODEL_ASSETS.find(spec => spec.label === label)?.id;
+      if (!id) return;
+      loadingCopy = () => locale.t('loading.progress', { completed, total, model: locale.t(`model.${id}`) });
+      renderLoading();
     });
     if (integrated) await (assets as MineAssetManager).loadMine();
     if (disposed) return;
@@ -134,7 +148,7 @@ async function boot(): Promise<void> {
         };
       }
     }
-    game = new Game(assets, undefined, debugFactory, developerModel);
+    game = new Game(assets, locale, undefined, debugFactory, developerModel);
     structureView?.bind(game.world.hazards);
     if (!integrated) game.world.flightCamera.setMode('baseline');
     if (import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'camera') {
@@ -157,9 +171,9 @@ async function boot(): Promise<void> {
     assets.dispose();
     if (disposed) return;
     console.error('Space Runner could not start:', error);
-    message.textContent = error instanceof AggregateError
-      ? error.message
-      : 'Flight systems could not start. Check WebGL 2 support and retry.';
+    const errorKey = error instanceof AggregateError ? 'loading.assetsError' : 'loading.graphicsError';
+    loadingCopy = () => locale.t(errorKey);
+    renderLoading();
     retry.hidden = false;
   } finally {
     loading = false;

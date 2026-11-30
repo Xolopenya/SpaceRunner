@@ -1,6 +1,7 @@
 import { element } from '../ui.ts';
 import type { AudioManager, AudioStatus } from './audio-manager.ts';
 import type { AudioSettings } from './settings.ts';
+import type { Language, Localization } from '../i18n/index.ts';
 
 /** Native dialog supplies focus trapping; controls live outside flight input. */
 export class SoundPanel {
@@ -9,13 +10,16 @@ export class SoundPanel {
   private readonly status = element('sound-status');
   private readonly events = new AbortController();
   private readonly audio: AudioManager;
+  private readonly locale: Localization;
   private lastStatus?: AudioStatus;
   private lastSettings?: Readonly<AudioSettings>;
+  private lastLanguage?: Language;
 
   get open(): boolean { return this.dialog.open; }
 
-  constructor(audio: AudioManager, beforeOpen: () => void = () => {}) {
+  constructor(audio: AudioManager, locale: Localization, beforeOpen: () => void = () => {}) {
     this.audio = audio;
+    this.locale = locale;
     const options = { signal: this.events.signal };
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sound-open]')) button.addEventListener('click', () => {
       beforeOpen();
@@ -50,27 +54,25 @@ export class SoundPanel {
   update(): void {
     const settings = this.audio.settings;
     const status = this.audio.status;
-    if (this.lastSettings === settings && this.lastStatus === status) return;
+    if (this.lastSettings === settings && this.lastStatus === status && this.lastLanguage === this.locale.language) return;
     this.lastSettings = settings;
     this.lastStatus = status;
-    const states = {
-      locked: 'Click or press a key in the menu to enable sound.', running: 'Audio enabled.',
-      muted: 'Sound muted.', blocked: 'Audio blocked. Use a sound control or Resume.',
-      unavailable: 'Audio unavailable. Silent flight remains ready.', suspended: 'Audio suspended. Use a sound control or Resume.', disposed: 'Audio stopped.',
-    };
-    const message = states[status];
+    this.lastLanguage = this.locale.language;
+    const message = this.locale.t(`audio.${status}`);
     if (this.status.textContent !== message) this.status.textContent = message;
-    this.mute.textContent = settings.muted ? 'Unmute sound' : 'Mute sound';
+    const muteLabel = this.locale.t(settings.muted ? 'audio.unmute' : 'audio.mute');
+    if (this.mute.textContent !== muteLabel) this.mute.textContent = muteLabel;
     this.mute.setAttribute('aria-pressed', String(settings.muted));
     for (const key of ['master', 'music', 'sfx'] as const) {
-      const percent = String(Math.round(settings[key] * 100));
+      const percent = Math.round(settings[key] * 100);
       const input = element<HTMLInputElement>(`sound-${key}`);
-      if (input.value !== percent) input.value = percent;
+      if (input.value !== String(percent)) input.value = String(percent);
       const output = element<HTMLOutputElement>(`sound-${key}-value`);
-      if (output.value !== `${percent}%`) output.value = `${percent}%`;
+      const percentLabel = this.locale.t('audio.percent', { percent });
+      if (output.value !== percentLabel) output.value = percentLabel;
     }
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-sound-open]')) {
-      const label = settings.muted ? 'Sound settings · muted' : 'Sound settings';
+      const label = this.locale.t(settings.muted ? 'audio.settingsMuted' : 'audio.settings');
       if (button.textContent !== label) button.textContent = label;
     }
   }

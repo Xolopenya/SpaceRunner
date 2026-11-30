@@ -6,6 +6,8 @@ import type { GameState } from './core/game-model.ts';
 import { GameLoop } from './game-loop.ts';
 import { InputManager } from './input.ts';
 import { HUD, element } from './ui.ts';
+import type { PauseMessage } from './ui.ts';
+import type { Localization } from './i18n/index.ts';
 import { World } from './world.ts';
 import { StandalonePlatform } from './services/platform.ts';
 import type { PlatformAdapter } from './services/platform.ts';
@@ -21,7 +23,7 @@ export class Game {
   readonly world: World;
   readonly audio = new AudioManager();
   private readonly soundPanel: SoundPanel;
-  private readonly ui = new HUD();
+  private readonly ui: HUD;
   private readonly hints = new InputHints(element('game'));
   private readonly input: InputManager;
   private readonly loop: GameLoop;
@@ -29,7 +31,7 @@ export class Game {
   private readonly resizeObserver: ResizeObserver;
   private readonly platform: PlatformAdapter;
   private shownState: GameState = 'LOADING';
-  private pauseReason = 'Your flight is paused.';
+  private pauseReason: PauseMessage = 'pause.manual';
   private contextLost = false;
   private readonly assets: AssetManager;
   readonly feedback: FeedbackOrchestrator;
@@ -38,8 +40,9 @@ export class Game {
   private readonly results = new RunResults();
   private readonly onboardingProgress = new OnboardingProgress(() => localStorage, location.search);
 
-  constructor(assets: AssetManager, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory, model: GameModel = new GameModel()) {
+  constructor(assets: AssetManager, locale: Localization, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory, model: GameModel = new GameModel()) {
     this.model = model;
+    this.ui = new HUD(locale);
     this.assets = assets;
     this.platform = platform;
     const canvas = element<HTMLCanvasElement>('flight');
@@ -58,8 +61,12 @@ export class Game {
       observe: event => this.audio.observe(event),
     });
     this.input = new InputManager(canvas, element('joystick'), () => this.model.state === 'PLAYING', () => this.togglePause());
-    this.soundPanel = new SoundPanel(this.audio, () => this.pause('Sound settings are open.'));
+    this.soundPanel = new SoundPanel(this.audio, locale, () => this.pause('pause.audio'));
     const options = { signal: this.events.signal };
+    locale.onChange(() => {
+      this.ui.refreshLanguage(this.model, this.platform.scores.best, this.pauseReason, this.results.completed);
+      this.soundPanel.update();
+    }, options.signal);
     // Unlock the existing menu loop on a real menu gesture, without autoplay.
     const menuAudio = () => { if (this.model.state === 'MENU' && this.audio.status !== 'running') void this.audio.unlock(); };
     element('menu').addEventListener('pointerdown', menuAudio, options);
@@ -74,15 +81,15 @@ export class Game {
         event.preventDefault(); this.skipDestruction();
       }
     }, options);
-    element('pause').addEventListener('click', () => this.pause('Your flight is paused.', true), options);
+    element('pause').addEventListener('click', () => this.pause('pause.manual', true), options);
     element('resume').addEventListener('click', () => this.resume(), options);
     window.addEventListener('blur', () => {
-      this.pause('Window focus lost. Resume when you are ready.');
+      this.pause('pause.blur');
       this.audio.background();
     }, options);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
-        this.pause('Flight paused while the page was hidden.');
+        this.pause('pause.hidden');
         this.audio.background();
       }
     }, options);
@@ -97,14 +104,14 @@ export class Game {
       event.preventDefault();
       this.contextLost = true;
       this.skipDestruction();
-      this.pause('Graphics context lost. Waiting for recovery…');
+      this.pause('pause.graphicsLost');
       this.audio.background();
       element<HTMLButtonElement>('resume').disabled = true;
     }, options);
     canvas.addEventListener('webglcontextrestored', () => {
       this.contextLost = false;
       element<HTMLButtonElement>('resume').disabled = false;
-      this.pauseReason = 'Graphics restored. Resume when you are ready.';
+      this.pauseReason = 'pause.graphicsRestored';
       if (this.model.state === 'PAUSED') this.ui.showState(this.model, this.platform.scores.best, this.pauseReason);
     }, options);
     this.resizeObserver = new ResizeObserver(entries => {
@@ -160,7 +167,7 @@ export class Game {
     this.audio.activate('launch');
   }
 
-  private pause(reason: string, sound = false): void {
+  private pause(reason: PauseMessage, sound = false): void {
     this.input.clear();
     if (this.model.state !== 'PLAYING') return;
     this.pauseReason = reason;
@@ -179,7 +186,7 @@ export class Game {
 
   private togglePause(): void {
     if (this.soundPanel.open) return;
-    if (this.model.state === 'PLAYING') this.pause('Your flight is paused.', true);
+    if (this.model.state === 'PLAYING') this.pause('pause.manual', true);
     else if (this.model.state === 'PAUSED') this.resume();
   }
 

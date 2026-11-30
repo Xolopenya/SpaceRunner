@@ -4,61 +4,84 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050a14" />
-    <meta name="description" content="Pilot a small ship through an endless asteroid field. A Space Runner playable prototype." />
+    <meta name="description" content="" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath fill='%238cdeeb' d='M20 4 36 34 20 26 4 34Z'/%3E%3C/svg%3E" />
     <link rel="preload" href="/assets/fonts/oxanium-medium.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="/assets/fonts/ibm-plex-mono-regular.ttf" as="font" type="font/ttf" crossorigin />
-    <title>Space Runner</title>
+    <title lang="en"></title>
   </head>
   <body>
     <main id="game" data-state="LOADING">
-      <canvas id="flight" aria-label="Space Runner flight area. Steer with WASD, arrow keys, or drag. Avoid the incoming obstacles."></canvas>
+      <canvas id="flight" data-i18n-label="game.flightArea"></canvas>
       <div class="vignette" aria-hidden="true"></div>
-      <section id="hud" class="hud" aria-label="Flight status" hidden>
-        <div class="hull-instruments"><div class="hull-block"><span class="label">HULL</span><div class="hull-row"><div id="hull" class="hull" role="meter" aria-label="Hull points" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small>/3</small></span></div></div><div id="hud-status" class="hud-status"><div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label">ENERGY</span><strong id="energy-count" role="status" aria-live="polite" aria-atomic="true" aria-label="Energy fragments collected">00</strong><span id="energy-plus" class="energy-plus" aria-hidden="true">+1</span></div><div id="phase-label" class="phase-label">PHASE 1 · Normal flight</div><div class="hud-event"><div id="phase-notice" class="phase-notice" role="status" hidden>Faster flight ahead</div><div id="damage" class="damage" role="status" hidden><strong>Hull hit</strong><span>Impact protection active</span></div></div></div></div>
-        <div class="distance-block"><span class="label">DISTANCE</span><div class="number-line"><strong id="distance">0</strong><span class="unit">m</span></div></div>
-
-        <button id="pause" class="pause-button" aria-label="Pause flight" hidden><span class="pause-mark" aria-hidden="true"></span><span>Pause</span></button>
+      <section id="hud" class="hud" data-i18n-label="hud.status" hidden>
+        <div class="hull-instruments">
+          <div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="hull" class="hull" role="meter" data-i18n-label="hud.hullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small>/3</small></span></div></div>
+          <div id="hud-status" class="hud-status">
+            <div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label" data-i18n="hud.energy"></span><strong id="energy-count" role="status" aria-live="polite" aria-atomic="true" data-i18n-label="hud.energyCount">00</strong><span id="energy-plus" class="energy-plus" aria-hidden="true"></span></div>
+            <div id="phase-label" class="phase-label"></div>
+            <div class="hud-event"><div id="phase-notice" class="phase-notice" role="status" data-i18n="hud.phaseNotice" hidden></div><div id="damage" class="damage" role="status" hidden><strong id="damage-title"></strong><span data-i18n="damage.protection"></span></div></div>
+          </div>
+        </div>
+        <div class="distance-block"><span class="label" data-i18n="hud.distance"></span><div class="number-line"><strong id="distance">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div>
+        <button id="pause" class="pause-button" data-i18n-label="hud.pauseFlight" hidden><span class="pause-mark" aria-hidden="true"></span><span data-i18n="hud.pause"></span></button>
       </section>
-      <section id="loading" class="loading" aria-labelledby="loading-title"><span class="mode-label">SPACE RUNNER</span><h1 id="loading-title">Preparing flight.</h1><p id="loading-message" role="status">Preparing flight systems…</p><button id="retry" class="primary" hidden>Retry loading <span aria-hidden="true">↻</span></button></section>
+      <section id="loading" class="loading" aria-labelledby="loading-title"><span class="mode-label" lang="en" data-i18n="game.brand"></span><h1 id="loading-title" data-i18n="loading.title"></h1><p id="loading-message" role="status"></p><button id="retry" class="primary" hidden><span data-i18n="loading.retry"></span><span aria-hidden="true">↻</span></button></section>
       <section id="menu" class="overlay menu" aria-labelledby="menu-title" hidden>
         <div class="menu-copy">
-          <div class="menu-heading"><span class="mode-label">ENDLESS FLIGHT</span><h1 id="menu-title" class="game-title" aria-label="Space Runner"><span>SPACE</span><span>RUNNER<span class="title-cut" aria-hidden="true"></span></span></h1><p class="mission-line">Avoid debris. Fly further.</p></div>
-          <div class="menu-actions"><button id="launch" class="primary">Launch run <span aria-hidden="true">↗</span></button><button class="sound-open text-button" data-sound-open>Sound settings</button><div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; Steer</span><span class="touch-control">Drag anywhere to steer</span></p><p><kbd>ESC / P</kbd> &nbsp; Pause &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; Mute</p></div></div>
+          <div class="menu-heading"><span class="mode-label" data-i18n="menu.mode"></span><h1 id="menu-title" class="game-title" lang="en" data-i18n-label="game.title"><span data-i18n="game.titleFirst"></span><span><span data-i18n="game.titleSecond"></span><span class="title-cut" aria-hidden="true"></span></span></h1><p class="mission-line" data-i18n="menu.mission"></p></div>
+          <div class="menu-actions">
+            <button id="launch" class="primary"><span data-i18n="menu.launch"></span><span aria-hidden="true">↗</span></button>
+            <div class="menu-tools">
+              <button class="sound-open text-button" data-sound-open></button>
+              <div class="language-options" role="group" data-i18n-label="language.label">
+                <button type="button" data-language="ru"></button><button type="button" data-language="en"></button>
+              </div>
+            </div>
+            <div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="hud.pause"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div>
+          </div>
         </div>
-        <aside class="menu-record record"><span class="label">PERSONAL BEST</span><div class="number-line"><strong id="menu-best">0</strong><span class="unit">m</span></div></aside>
+        <aside class="menu-record record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="menu-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div></aside>
       </section>
       <section id="paused" class="overlay paused" aria-labelledby="paused-title" hidden>
         <div class="state-copy">
-          <div class="state-heading"><span class="state-label">FLIGHT PAUSED</span><h2 id="paused-title" class="state-title">Hold<br /> position.</h2><p id="pause-reason" class="state-description">Your flight is paused.</p></div>
-          <div class="state-actions"><button id="restart-pause" class="text-button">Restart run</button><button id="resume" class="primary">Resume flight <span aria-hidden="true">→</span></button><button class="sound-open text-button" data-sound-open>Sound settings</button><div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; Steer</span><span class="touch-control">Drag anywhere to steer</span></p><p><kbd>ESC / P</kbd> &nbsp; Resume &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; Mute</p></div></div>
+          <div class="state-heading"><span class="state-label" data-i18n="pause.label"></span><h2 id="paused-title" class="state-title"><span data-i18n="pause.titleFirst"></span><br /> <span data-i18n="pause.titleSecond"></span></h2><p id="pause-reason" class="state-description"></p></div>
+          <div class="state-actions"><button id="restart-pause" class="text-button" data-i18n="pause.restart"></button><button id="resume" class="primary"><span data-i18n="pause.resume"></span><span aria-hidden="true">→</span></button><button class="sound-open text-button" data-sound-open></button><div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="pause.resumeKey"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div></div>
         </div>
-        <div class="paused-metrics"><span class="label">DISTANCE</span><div class="number-line result-number"><strong id="paused-score">0</strong><span class="unit">m</span></div><div class="hull-block"><span class="label">HULL</span><div class="hull-row"><div id="paused-hull" class="hull" role="meter" aria-label="Paused hull points" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="paused-hull-count">3</span><small>/3</small></span></div></div></div>
+        <div class="paused-metrics"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="paused-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div><div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="paused-hull" class="hull" role="meter" data-i18n-label="hud.pausedHullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i></div><span class="hull-count" aria-hidden="true"><span id="paused-hull-count">3</span><small>/3</small></span></div></div></div>
       </section>
       <section id="game-over" class="overlay game-over" aria-labelledby="over-title" hidden>
-        <div class="state-copy"><div class="state-heading"><span id="result-label" class="state-label">HULL DEPLETED</span><span id="new-record" class="state-label" role="status" hidden>NEW PERSONAL BEST</span><h2 id="over-title" class="state-title">End of flight.</h2></div><div class="result"><span class="label">DISTANCE</span><div class="number-line result-number"><strong id="final-score">0</strong><span class="unit">m</span></div></div><div class="result-energy"><span class="label">ENERGY FRAGMENTS</span><strong id="final-energy">00</strong></div><div class="state-actions results-actions"><button id="replay" class="primary">Fly again <span aria-hidden="true">↗</span></button><button id="back-menu" class="text-button results-menu">Back to menu <span aria-hidden="true">↩</span></button><p id="seed" class="route"></p></div></div>
-        <aside class="record"><span class="label">PERSONAL BEST</span><div class="number-line"><strong id="final-best">0</strong><span class="unit">m</span></div><p id="record-comparison" class="record-comparison" hidden></p></aside>
+        <div class="state-copy"><div class="state-heading"><span id="result-label" class="state-label" data-i18n="results.hullDepleted"></span><span id="new-record" class="state-label" role="status" data-i18n="results.newRecord" hidden></span><h2 id="over-title" class="state-title" data-i18n="results.title"></h2></div><div class="result"><span class="label" data-i18n="hud.distance"></span><div class="number-line result-number"><strong id="final-score">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div><div class="result-energy"><span class="label" data-i18n="results.energy"></span><strong id="final-energy">00</strong></div><div class="state-actions results-actions"><button id="replay" class="primary"><span data-i18n="results.replay"></span><span aria-hidden="true">↗</span></button><button id="back-menu" class="text-button results-menu"><span data-i18n="results.menu"></span><span aria-hidden="true">↩</span></button><p id="seed" class="route"></p></div></div>
+        <aside class="record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="final-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div><p id="record-comparison" class="record-comparison" hidden></p></aside>
       </section>
-      <div id="flight-hint" class="flight-hint" hidden><span class="desktop-control">WASD / arrows to steer</span><span class="touch-control">Drag to steer</span><span class="hint-divider" aria-hidden="true">·</span>Avoid the debris</div>
+      <div id="flight-hint" class="flight-hint" hidden><span class="desktop-control" data-i18n="controls.flightDesktop"></span><span class="touch-control" data-i18n="controls.flightTouch"></span><span class="hint-divider" aria-hidden="true">·</span><span data-i18n="controls.avoid"></span></div>
       <div id="onboarding" class="onboarding" role="status" hidden>
-        <div class="lesson-meta">FLIGHT BASICS <span id="lesson-step">01 / 02</span></div>
-        <div class="lesson-dodge"><strong><span class="desktop-control"><kbd>WASD</kbd> — DODGE THE DEBRIS</span><span class="touch-control">DRAG — DODGE THE DEBRIS</span></strong><span class="lesson-detail">Solid objects damage your hull. Fly through the gaps.</span></div>
-        <div class="lesson-collect"><strong>COLLECT ENERGY SHARDS</strong><span class="lesson-detail">Follow the cyan shards. Watch your ENERGY count rise.</span></div>
+        <div class="lesson-meta"><span data-i18n="tutorial.label"></span><span id="lesson-step"></span></div>
+        <div class="lesson-dodge"><strong><span class="desktop-control"><kbd>WASD</kbd> <span data-i18n="tutorial.dodge"></span></span><span class="touch-control" data-i18n="tutorial.dodgeTouch"></span></strong><span class="lesson-detail" data-i18n="tutorial.dodgeDetail"></span></div>
+        <div class="lesson-collect"><strong data-i18n="tutorial.collect"></strong><span class="lesson-detail" data-i18n="tutorial.collectDetail"></span></div>
       </div>
 
       <div id="joystick" class="joystick" aria-hidden="true" hidden><i></i></div>
-      <button id="skip-destruction" class="destruction-skip" hidden>Skip to results <kbd>Space</kbd></button>
+      <button id="skip-destruction" class="destruction-skip" hidden><span data-i18n="results.skip"></span> <kbd data-i18n="controls.space"></kbd></button>
       <div id="telemetry" class="flight-speed" hidden></div>
       <dialog id="sound-settings" class="sound-dialog" aria-labelledby="sound-title" aria-describedby="sound-status">
-        <header class="sound-heading"><h2 id="sound-title">Audio</h2><button id="sound-close" class="text-button" aria-label="Close sound settings">Close <span aria-hidden="true">×</span></button></header>
-        <p id="sound-status" role="status">Click or press a key in the menu to enable sound.</p>
+        <header class="sound-heading"><h2 id="sound-title" data-i18n="audio.title"></h2><button id="sound-close" class="text-button" data-i18n-label="audio.closeLabel"><span data-i18n="audio.close"></span><span aria-hidden="true">×</span></button></header>
+        <p id="sound-status" role="status"></p>
         <div class="sound-channels">
-          <div class="sound-channel"><label for="sound-master">Master volume <output id="sound-master-value" for="sound-master" aria-hidden="true">65%</output></label><input id="sound-master" type="range" min="0" max="100" step="1" value="65" /></div>
-          <div class="sound-channel"><label for="sound-music">Music volume <output id="sound-music-value" for="sound-music" aria-hidden="true">35%</output></label><input id="sound-music" type="range" min="0" max="100" step="1" value="35" /></div>
-          <div class="sound-channel"><label for="sound-sfx">Sound effects volume <output id="sound-sfx-value" for="sound-sfx" aria-hidden="true">75%</output></label><input id="sound-sfx" type="range" min="0" max="100" step="1" value="75" /></div>
+          <div class="sound-channel"><label for="sound-master"><span data-i18n="audio.master"></span><output id="sound-master-value" for="sound-master" aria-hidden="true">65%</output></label><input id="sound-master" type="range" min="0" max="100" step="1" value="65" /></div>
+          <div class="sound-channel"><label for="sound-music"><span data-i18n="audio.music"></span><output id="sound-music-value" for="sound-music" aria-hidden="true">35%</output></label><input id="sound-music" type="range" min="0" max="100" step="1" value="35" /></div>
+          <div class="sound-channel"><label for="sound-sfx"><span data-i18n="audio.sfx"></span><output id="sound-sfx-value" for="sound-sfx" aria-hidden="true">75%</output></label><input id="sound-sfx" type="range" min="0" max="100" step="1" value="75" /></div>
         </div>
-        <button id="sound-mute" class="secondary" aria-pressed="false">Mute sound</button>
-        <p class="sound-note"><kbd>M</kbd> to mute · Preferences save on this device.<br /> Adjust music and sound effects independently.</p>
+        <div class="sound-actions">
+          <button id="sound-mute" class="secondary" aria-pressed="false"></button>
+          <div class="sound-language">
+            <span class="label" id="sound-language-label" data-i18n="language.label"></span>
+            <div class="language-options" role="group" aria-labelledby="sound-language-label">
+              <button type="button" data-language="ru"></button><button type="button" data-language="en"></button>
+            </div>
+          </div>
+        </div>
+        <p class="sound-note"><kbd>M</kbd> <span data-i18n="audio.noteShortcut"></span><br /> <span data-i18n="audio.noteChannels"></span></p>
       </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>

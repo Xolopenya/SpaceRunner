@@ -1,5 +1,14 @@
 # Delivery checklist
 
+## ALPHA-001 — Russian and English localization, 2026-11-30
+
+- [x] Created `feature/alpha-001-localization` from `ea6b4eb98c4238984b30ff42c4e634d68fdcb92f`, with results navigation, interactive onboarding and the Combined C default. Verified local and live GitHub main at `d168b5e`. Preserved unrelated workspace files.
+- [x] Shared menu and Audio language selection follows the preferred browser language on first launch, saves manual choices, and updates the existing interface immediately. Space Runner keeps its English name in both locales. The existing IBM Plex Mono covers Cyrillic.
+- [x] Verified both languages and all ten requested sizes in the localization browser cases. Captured 84 matched pairs from the game, including native settings, both tutorial stages, damage, phase transition, long distance and results. Corrected compact pause spacing and mid-height Audio fit. [Localization guide](LOCALIZATION.md).
+- [x] Ran all 168 browser cases. The complete run passed 166 and two Audio cases stopped while saving their evidence. Both passed unchanged on repeat after the output directory was created. Zero skipped cases.
+- [x] Matched desktop Chrome sampling at 1280×720 measured about 60 FPS for the baseline, English and Russian. The RAF p95 ranged from 16.9 to 17.1 ms. Five exercised restart and language-switch cycles retained 222 DOM elements, 83 browser listeners after collection and one model event subscriber.
+- [ ] Physical phones, system screen readers and browser engines beyond desktop Chrome remain open.
+
 ## FEEDBACK-001D-E — Flight boundary readability experiment, 2026-11-19
 
 - [x] Verified local main/origin-main do not contain approved UX-001 `fa855c8`; created requested feature branch from that exact commit. Four unrelated owner paths preserved. No push or merge.
