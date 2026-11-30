@@ -12,6 +12,7 @@ interface FleetSave {
 }
 
 export interface ShardAward { readonly earned: number; readonly reserve: number }
+export type FleetObserver = (operation: 'purchase' | 'equip', id: ShipId) => void;
 
 function emptySave(): FleetSave { return { reserve: 0, owned: ['standard'], equipped: 'standard' }; }
 
@@ -33,9 +34,11 @@ export class FleetStorage {
   private save = emptySave();
   private memoryOnly = false;
   private readonly getStorage: () => Store;
+  private readonly observe?: FleetObserver;
 
-  constructor(getStorage: () => Store = () => window.localStorage) {
+  constructor(getStorage: () => Store = () => window.localStorage, observe?: FleetObserver) {
     this.getStorage = getStorage;
+    this.observe = observe;
     this.refresh();
   }
 
@@ -54,13 +57,17 @@ export class FleetStorage {
     const price = SHIPS[id].price;
     if (this.owns(id) || this.reserve < price) return false;
     this.commit({ ...this.save, reserve: this.reserve - price, owned: [...this.save.owned, id] });
+    try { this.observe?.('purchase', id); } catch { /* A diagnostic observer cannot change the outcome. */ }
     return true;
   }
 
   equip(id: ShipId): boolean {
     this.refresh();
     if (!this.owns(id)) return false;
-    if (this.equipped !== id) this.commit({ ...this.save, equipped: id });
+    if (this.equipped !== id) {
+      this.commit({ ...this.save, equipped: id });
+      try { this.observe?.('equip', id); } catch { /* A diagnostic observer cannot change the outcome. */ }
+    }
     return true;
   }
 

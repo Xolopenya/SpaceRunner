@@ -22,6 +22,7 @@ import { FleetStorage } from './fleet/storage.ts';
 import { FleetModels } from './fleet/models.ts';
 import { Hangar } from './fleet/hangar.ts';
 import { PHASE_DRIVE } from './fleet/ships.ts';
+import type { TelemetryActions, TelemetryFactory } from './telemetry/observe.ts';
 
 export class Game {
   readonly model: GameModel;
@@ -48,8 +49,10 @@ export class Game {
   private readonly fleetModels?: FleetModels;
   private readonly rewardSession?: string;
   private endedRun?: number;
+  private readonly telemetry?: TelemetryActions;
 
-  constructor(assets: AssetManager, locale: Localization, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory, model: GameModel = new GameModel()) {
+  constructor(assets: AssetManager, locale: Localization, platform: PlatformAdapter = new StandalonePlatform(), debugFactory?: ColliderDebugFactory,
+    model: GameModel = new GameModel(), telemetryFactory?: TelemetryFactory) {
     this.model = model;
     this.ui = new HUD(locale);
     this.assets = assets;
@@ -77,10 +80,14 @@ export class Game {
     this.soundPanel = new SoundPanel(this.audio, locale, () => this.pause('pause.audio'));
     const options = { signal: this.events.signal };
     if (model instanceof IntegratedModel) {
+      if (import.meta.env.DEV && telemetryFactory) {
+        try { this.telemetry = telemetryFactory(model, options.signal); }
+        catch (error) { console.warn('Telemetry inspector unavailable', error); }
+      }
       const models = new FleetModels(assets);
       const showcase = this.world.enableShowcase(models.clone('standard'));
       this.fleetModels = models;
-      this.hangar = new Hangar(new FleetStorage(), models, showcase, locale,
+      this.hangar = new Hangar(new FleetStorage(undefined, import.meta.env.DEV ? this.telemetry?.fleet : undefined), models, showcase, locale,
         () => this.model.state === 'MENU' && !this.soundPanel.open);
       this.rewardSession = crypto.getRandomValues(new Uint32Array(4)).join('-');
       element('phase-drive').addEventListener('click', () => this.activatePhase(model), options);
@@ -101,6 +108,9 @@ export class Game {
     element('launch').addEventListener('click', () => this.start(), options);
     element('restart-pause').addEventListener('click', () => {
       if (this.model.state !== 'PAUSED' || this.contextLost || this.soundPanel.open) return;
+      if (import.meta.env.DEV) {
+        try { this.telemetry?.pauseRestarted(); } catch { /* Preserve the existing restart path. */ }
+      }
       this.model.state = 'GAME_OVER';
       this.start();
     }, options);
@@ -245,6 +255,9 @@ export class Game {
     if (!changed && this.shownCinematic === cinematic) return;
     this.input.clear();
     if (changed && this.model.state === 'GAME_OVER') {
+      if (import.meta.env.DEV) {
+        try { this.telemetry?.finishEndedRun(); } catch { /* Only the acknowledged facts are for diagnostics. */ }
+      }
       const energy = fragmentsOf(this.model)?.count ?? 0;
       const ship = this.model instanceof IntegratedModel ? this.model.shipId : undefined;
       const fleet = this.hangar?.fleet;
@@ -269,6 +282,9 @@ export class Game {
   private activatePhase(model: IntegratedModel): boolean {
     if (this.contextLost || this.soundPanel.open || !model.activatePhase()) return false;
     this.ui.updateDrive(model);
+    if (import.meta.env.DEV) {
+      try { this.telemetry?.phaseActivated(); } catch { /* The ability has already succeeded. */ }
+    }
     return true;
   }
 

@@ -1,0 +1,38 @@
+#dev-telemetry {
+  display: none;
+  position: absolute;
+  right: var(--right);
+  bottom: var(--bottom);
+  z-index: 7;
+  max-width: min(350px, 92%);
+  color: #edf4f5;
+  background: #08111ff5;
+  border: 1px solid #506c7d;
+  font: 12px/1.5 var(--body-font, monospace);
+}
+#game:is([data-state='MENU'], [data-state='PAUSED'], [data-state='GAME_OVER'][data-cinematic='false']) #dev-telemetry { display: block; }
+#dev-telemetry summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px;
+  color: #8cdeeb;
+  cursor: pointer;
+}
+.telemetry-body { padding: 0 12px 6px; }
+.telemetry-body dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; margin: 0 0 8px; }
+.telemetry-body dt { color: #acb9c9; }
+.telemetry-body dd { margin: 0; overflow-wrap: anywhere; }
+.telemetry-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.telemetry-actions button { min-height: 44px; padding: 6px 12px; color: #edf4f5; background: #162738; border: 1px solid #627c8e; }
+.telemetry-actions button:enabled { cursor: pointer; }
+.telemetry-actions button:disabled { opacity: .6; }
+.telemetry-body [role='status']:empty { display: none; }
+
+@media (max-width: 600px) {
+  #dev-telemetry[open] {
+    top: var(--top);
+    bottom: auto;
+    max-height: min(50dvh, calc(100% - var(--top) - var(--bottom)));
+    overflow-y: auto;
+  }
+}

@@ -13,6 +13,7 @@ import type { LargeStructureView } from './experiments/large-structure/view.ts';
 import type { CameraSelector } from './debug/camera-selector.ts';
 import { Localization } from './i18n/index.ts';
 import { bindLocalization } from './i18n/dom.ts';
+import type { TelemetryFactory } from './telemetry/observe.ts';
 
 declare global {
   interface Window { spaceRunner?: Game }
@@ -149,7 +150,13 @@ async function boot(): Promise<void> {
         };
       }
     }
-    game = new Game(assets, locale, undefined, debugFactory, developerModel);
+    let telemetry: TelemetryFactory | undefined;
+    if (import.meta.env.DEV && integrated && new URLSearchParams(location.search).get('telemetry') === '1') {
+      try { telemetry = (await import('./telemetry/inspector.ts')).createTelemetry; }
+      catch (error) { console.warn('Telemetry inspector unavailable', error); }
+      if (disposed) return;
+    }
+    game = new Game(assets, locale, undefined, debugFactory, developerModel, telemetry);
     structureView?.bind(game.world.hazards);
     if (!integrated) game.world.flightCamera.setMode('baseline');
     if (import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'camera') {

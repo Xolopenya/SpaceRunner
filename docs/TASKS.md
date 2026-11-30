@@ -1,5 +1,11 @@
 # Delivery checklist
 
+## ALPHA-004 — Gameplay telemetry, 2026-11-30
+
+- [x] Added nine gameplay and fleet facts to an opt-in development observer with per-page and per-attempt IDs. The bounded collector retains 2,048 events and 128 summaries in memory, with ordered local JSON export and an offline analysis command.
+- [x] Used the integrated model's active clock, sector transitions, accepted collisions and pickups, successful fleet operations and Specter activations. The export distinguishes destruction, explicit Pause Restart and attempts still open at capture.
+- [x] Compared paired fixed-step flights against commit `e858477914b2212db93eb5d2e3f5ff177bec9638`. Standard, Bastion and Specter matched the original game-event and sampled simulation fingerprints. The telemetry inspector is available in development through `?telemetry=1`.
+
 ## ALPHA-003 — Three-sector endless progression, 2026-11-30
 
 - [x] Created `feature/alpha-003-difficulty-progression` from `e0c036ac1914645e897ce2de1519e5f2a96c2a3b`. The integrated flight enters the localized Hazardous and Deep sectors at 180 s and 360 s of active time.
