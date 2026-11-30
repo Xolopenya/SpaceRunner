@@ -55,10 +55,12 @@ flowchart TD
     Boot -.->|DEV query opt-in| Export
 
     subgraph Delivery["Validation and publication"]
-        Tests["Unit, Playwright and release audit"]
+        Tests["Node tests and release audit"]
+        BrowserQA["Playwright · browser regression"]
         Build["TypeScript and Vite production output"]
         Pages["GitHub Pages · deploy.yml and release.json"]
         Tests --> Build --> Pages
+        Build -->|local production preview| BrowserQA
     end
 
     classDef diagnostics fill:#e8f5ff,stroke:#356990,stroke-dasharray:5 3,color:#142736;

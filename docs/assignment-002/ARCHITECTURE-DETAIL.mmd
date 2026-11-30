@@ -45,7 +45,8 @@ flowchart TD
     end
 
     subgraph Release["Testing and Pages"]
-        Tests["Node unit tests, Playwright and release audit"]
+        Tests["Node unit tests and CI release audit"]
+        BrowserQA["Playwright · local browser and UI regression"]
         Build["TypeScript + Vite production build"]
         Pages["deploy.yml · main → GitHub Pages and release.json"]
     end
@@ -103,6 +104,7 @@ flowchart TD
     Observe --> Collector --> Inspector
     Main -.->|conditional DEV import| Inspector
     Tests -->|deployment gate| Build --> Pages
+    Build -->|production preview input| BrowserQA
 
     classDef diagnostics fill:#e8f5ff,stroke:#356990,stroke-dasharray:5 3,color:#142736;
     class Observe,Collector,Inspector diagnostics;

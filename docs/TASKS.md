@@ -1,5 +1,15 @@
 # Delivery checklist
 
+## ALPHA-005 — Practice 4 release validation, 2026-11-30
+
+- [x] Updated the existing Mermaid diagram, rendered an overview and detailed SVG, and checked the graph against source modules and links. [Architecture](assignment-002/ARCHITECTURE.md)
+- [x] Rebased the Pages approval guard on the approved ALPHA-004 gameplay revision. The existing safety audit passed 48 independent trajectory replays.
+- [x] Verified the Pages-prefixed production build in Chrome and Firefox. The native Standard run reached 915.325 active seconds at full hull, with all three sector entries and ten clean restarts. [Performance](../PERFORMANCE_NOTES.md)
+- [x] Passed 406 unit tests and all 185 Chrome cases. Typecheck, production build and both existing CI audits passed.
+- [x] Documented session structure, historical in-person notes, new observational expectations and device procedure. [Practice checklist](alpha/PRACTICE-4-CHECKLIST.md)
+- [ ] Observe a newly recorded 10–15-minute human playtest.
+- [ ] Verify the published build on a physical phone.
+
 ## ALPHA-004 — Gameplay telemetry, 2026-11-30
 
 - [x] Added nine gameplay and fleet facts to an opt-in development observer with per-page and per-attempt IDs. The bounded collector retains 2,048 events and 128 summaries in memory, with ordered local JSON export and an offline analysis command.
