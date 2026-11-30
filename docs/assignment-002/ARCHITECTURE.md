@@ -1,58 +1,31 @@
 # Архитектура Space Runner
 
-Документ отражает выбранную владельцем production-архитектуру RELEASE-007 на основе a5906ef. Схема разделяет authoritative симуляцию, безопасную публикацию и представление.
+Схема описывает альфу для практики №4. Сплошные стрелки показывают владение или направление вызовов и данных, пунктирные — события и подключение диагностики, двойные — запись в хранилище браузера.
 
-```mermaid
-flowchart TD
-    Main["main.ts"] --> Assets["MineAssetManager / AssetManager"]
-    Main --> Game["Game"]
-    Main --> Model["IntegratedModel extends ReleaseModel"]
-    Game --> Input["InputManager"]
-    Game --> Loop["GameLoop: 120 Hz"]
-    Input --> Loop
-    Loop --> Model
-    Model --> Ship["Ship"]
-    Model --> Collision["IntegratedCollision / SHIP_COLLIDER"]
-    Model --> Field["RuntimeObstacleField / OwnershipLedger"]
-    Source["integratedSource / AdaptiveSource / Mixed Flow"] --> Field
-    Field --> Planner["RuntimePlanningSession / Validator"]
-    Planner --> Prediction["IntegratedPrediction / SHIP_COLLIDER"]
-    Planner --> Replay["Independent trajectory replay / actual-root gate"]
-    Replay --> Field
-    Model --> Mine["AdaptiveSource: live mine feedback"]
-    Mine --> Planner
-    Model --> Fragments["FragmentRun: swept pickup / solid LOS"]
-    Field --> Fragments
-    Phase["release/settings.ts / flightSpeed"] --> Model
-    Phase --> Planner
-    Game --> World["World"]
-    Assets --> World
-    World --> Camera["FlightCamera: Hybrid Chase"]
-    World --> Warp["ArenaBoundaries / FragmentedWarpField C"]
-    World --> Reveal["ObjectReveal"]
-    World --> View["IntegratedView / StructureVariantsView / FragmentView"]
-    Game --> HUD["HUD"]
-    Game --> Audio["AudioManager / SoundPanel"]
-    Game --> Storage["StandalonePlatform / ScoreStorage"]
-    Model -.-> World
-    Model -.-> HUD
-    Model -.-> Audio
-```
+[Исходник Mermaid](ARCHITECTURE.mmd) · [Открыть в полном размере](ARCHITECTURE.svg) · [Сверка с кодом](../alpha/ARCHITECTURE-UPDATE.md)
 
-Обычный запуск в main.ts создаёт MineAssetManager, IntegratedModel и Game. В public build нет window.spaceRunner и исследовательских селекторов. Имена каталогов debug и experiments сохраняют историю разработки: используемые из них классы входят в обычный production-граф.
+![Схема архитектуры Space Runner](ARCHITECTURE.svg)
 
-IntegratedModel наследует ReleaseModel, RuntimeGameModel и GameModel. Он связывает integratedSource с Balanced AdaptiveSource, существующим Mixed Flow, RuntimeObstacleField и OwnershipLedger. GameLoop передаёт ввод с фиксированным шагом 120 Гц. Одна пара beginPlanningFrame/finishPlanningFrame ограничивает работу планировщика на render-интервал; редкий рендер может вызвать безопасный пропуск будущей секции.
+Подробная схема показывает отдельные связи владения, хранения и диагностических событий. [Исходник](ARCHITECTURE-DETAIL.mmd) · [SVG](ARCHITECTURE-DETAIL.svg)
 
-RuntimePlanningSession проверяет полную известную геометрию, включая реактивную мину и составной SHIP_COLLIDER. Независимый replay и gate из настоящего текущего состояния предшествуют атомарной публикации. Отказ или незавершённая работа не публикуют препятствие. Бюджеты, запасы реакции и collision margins в RELEASE-007 не меняются.
+## Запуск и игровой цикл
 
-Ship использует общую форму: корпус r0.42; крылья ±1.08/-0.30/0.70, r0.18. IntegratedCollision и IntegratedPrediction используют тот же профиль. Визуальный крен не поворачивает физические сферы. AdaptiveSource обновляет фактическое состояние мины после движения Ship; её инерция, предупреждение и swept CCD участвуют в прогнозе и replay.
+[main.ts](../../src/main.ts) загружает локальные GLB через MineAssetManager, связывает локализацию с DOM и создаёт IntegratedModel и Game. [Game](../../src/game.ts) связывает меню, старт, паузу, повтор, экран итогов и возврат в меню. [GameLoop](../../src/game-loop.ts) обновляет модель с шагом 1/120 с и передаёт состояние на отрисовку. Первый полёт получает обучающие встречи через [обёртку источника](../../src/onboarding.ts).
 
-FragmentRun размещает необязательные Energy Fragments только после успешной публикации поля. Swept pickup и LOS по твёрдым частям станции сохраняют помощь 1.10 для корпуса и0.96 для крыла. FragmentView показывает140мс магнитную анимацию; счётчик потребляется HUD и AudioManager без дополнительной экономики.
+## Полёт и генерация
 
-release/settings.ts задаёт порог500м, множитель1.08 и48м дополнительного интервала некоторых коротких секций Phase1. Общий flightSpeed используется и живой моделью, и прогнозом/replay. Уже опубликованное поле не перестраивается при переходе фазы.
+[IntegratedModel](../../src/integrated/model.ts) отвечает за часы активного полёта, дистанцию, корабль, урон, подбор и переходы между секторами. [Макросекторы](../../src/integrated/progression.ts) меняют настройки встреч в 0, 180 и 360 секунд. [DifficultyDirector](../../src/core/field-director.ts) продолжает распределять давление и передышки внутри каждого сектора. Mixed Flow объединяет астероиды, технический мусор и пять проёмов станций. AdaptiveSource использует реальное движение корабля для преследования мины.
 
-World получает состояние для показа. FlightCamera использует80% Hybrid Chase с неизменными FOV и оптикой. ArenaBoundaries показывает только FragmentedWarpField C: одна ribbon-геометрия/материал, движение по дистанции, proximity и геометрическое исключение пересечений с реальными станциями. ObjectReveal использует simulation elapsed и общие material cohorts для плавного появления и depth haze. IntegratedView показывает станции и GLB мины; FragmentView, EngineVFX и ImpactVFX владеют своими ресурсами.
+[RuntimeObstacleField](../../src/debug/runtime-field.ts) публикует только проверенные секции. Планировщик проверяет геометрию и составной коллайдер корпуса и крыльев. Независимый повтор маршрута из текущего состояния предшествует публикации. Модель и прогноз используют единый профиль движения корабля. [FragmentRun](../../src/collectibles/run.ts) выбирает пригодные участки опубликованного поля и применяет проверку подбора и видимости. [Параметры кораблей](../../src/fleet/ships.ts) задают прочность, масштаб разгона и фазовый привод Specter.
 
-Game владеет HUD, InputManager, AudioManager, SoundPanel, World и lifecycle. Пауза, потеря фокуса, рестарт и dispose сохраняют общий граф ресурсов и единственный AudioContext. SoundPanel меняет Master/Music/SFX/mute; StandalonePlatform и ScoreStorage сохраняют настройки/рекорд локально. Нет backend и зависимости игровой логики от будущего Yandex SDK.
+## Сцена, интерфейс и сохранения
 
-Источники: src/main.ts, game.ts, integrated/, release/, core/, debug/runtime-field.ts, experiments/adaptive-homing/, collectibles/, camera/, visuals/, audio/.
+[World](../../src/world.ts) владеет сценой Three.js, Hybrid Chase, границами поля, отрисовкой препятствий и эффектов. Поворотная модель ангара показывается этой же сценой. [GameEvents](../../src/events/game-events.ts) передаёт принятые игровые факты координатору эффектов. Тот связывает звук, камеру, VFX и HUD, включая переход от разрушения к итогам. [AudioManager](../../src/audio/audio-manager.ts) меняет слои музыки по состоянию полёта и давлению. Настройки звука и язык применяются к существующим DOM-панелям.
+
+Game зачисляет энергоосколки завершённого забега один раз. [FleetStorage](../../src/fleet/storage.ts) сохраняет резерв, открытые корабли и выбранный корабль. [ScoreStorage](../../src/services/storage.ts) хранит лучший результат. Язык, звук и факт запуска обучения также хранятся в браузере. StandalonePlatform предоставляет границу для будущего SDK.
+
+## Диагностика и поставка
+
+В dev-режиме с флагом ?telemetry=1 [observer](../../src/telemetry/observe.ts) читает GameEvents и подтверждённые действия Game и FleetStorage. [Коллектор](../../src/telemetry/collector.ts) хранит ограниченное число событий и сводок с ID сессии и забега. [Панель](../../src/telemetry/inspector.ts) выгружает JSON вручную. Production-сборка исключает диагностическую ветку.
+
+Модульные тесты запускаются через Node.js, браузерные через Playwright. [Workflow Pages](../../.github/workflows/deploy.yml) проверяет типы, тесты и аудит релиза, затем собирает статику Vite и публикует её с меткой release.json.

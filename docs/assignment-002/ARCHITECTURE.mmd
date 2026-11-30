@@ -1,34 +1,65 @@
 flowchart TD
-    Main["main.ts"] --> Assets["MineAssetManager / AssetManager"]
-    Main --> Game["Game"]
-    Main --> Model["IntegratedModel extends ReleaseModel"]
-    Game --> Input["InputManager"]
-    Game --> Loop["GameLoop: 120 Hz"]
-    Input --> Loop
-    Loop --> Model
-    Model --> Ship["Ship"]
-    Model --> Collision["IntegratedCollision / SHIP_COLLIDER"]
-    Model --> Field["RuntimeObstacleField / OwnershipLedger"]
-    Source["integratedSource / AdaptiveSource / Mixed Flow"] --> Field
-    Field --> Planner["RuntimePlanningSession / Validator"]
-    Planner --> Prediction["IntegratedPrediction / SHIP_COLLIDER"]
-    Planner --> Replay["Independent trajectory replay / actual-root gate"]
-    Replay --> Field
-    Model --> Mine["AdaptiveSource: live mine feedback"]
-    Mine --> Planner
-    Model --> Fragments["FragmentRun: swept pickup / solid LOS"]
-    Field --> Fragments
-    Phase["release/settings.ts / flightSpeed"] --> Model
-    Phase --> Planner
-    Game --> World["World"]
-    Assets --> World
-    World --> Camera["FlightCamera: Hybrid Chase"]
-    World --> Warp["ArenaBoundaries / FragmentedWarpField C"]
-    World --> Reveal["ObjectReveal"]
-    World --> View["IntegratedView / StructureVariantsView / FragmentView"]
-    Game --> HUD["HUD"]
-    Game --> Audio["AudioManager / SoundPanel"]
-    Game --> Storage["StandalonePlatform / ScoreStorage"]
-    Model -.-> World
-    Model -.-> HUD
-    Model -.-> Audio
+    Boot["main.ts · local GLB and application bootstrap"]
+    Game["Game · menu, launch, pause and results"]
+    State["IntegratedModel · active time, distance and hull"]
+
+    Boot --> Game
+    Game -->|keyboard, pointer and touch| Loop["GameLoop · fixed step at 120 Hz"]
+    Loop --> State
+
+    subgraph Flight["Simulation"]
+        Ship["Fleet specs · movement, collision and Specter phase"]
+        Field["Mixed Flow · director, catalog and adaptive mine"]
+        Rules["Three macro sectors and first-run onboarding"]
+        Safety["RuntimeObstacleField · validation and independent replay"]
+        Shards["FragmentRun · pickups from published field"]
+        Rules --> Field --> Safety --> Shards
+        Ship -->|shared movement and collider| Safety
+    end
+    State --> Rules
+    State --> Ship
+
+    subgraph Display["Presentation"]
+        Feedback["GameEvents → FeedbackOrchestrator"]
+        World["World · Three.js, Hybrid Chase, VFX"]
+        UI["HUD and menus · onboarding, pause and results"]
+        Audio["Adaptive music, sampled effects and SoundPanel"]
+        Showcase["ShipShowcase · menu and hangar preview"]
+        Feedback --> World --> Showcase
+        Feedback --> UI
+        Feedback --> Audio
+    end
+    State -.->|runtime events| Feedback
+    State -->|render state| World
+
+    subgraph Save["Local progression and preferences"]
+        Hangar["Hangar / FleetStorage · purchases, equipment and shard reserve"]
+        Settings["ScoreStorage, language, audio and tutorial preferences"]
+        Store[("Browser localStorage")]
+        Hangar ==> Store
+        Settings ==> Store
+    end
+    Game -->|fleet and completed-run credit| Hangar
+    Game --> Settings
+    Hangar -->|switches model| Showcase
+    Settings -->|localizes controls| UI
+
+    subgraph Dev["Development-only diagnostics"]
+        Observe["GameEvents and accepted action hooks"]
+        Buffer["Typed events, session/run IDs and bounded summaries"]
+        Export["Inspector · manual JSON export"]
+        Observe --> Buffer --> Export
+    end
+    State -.-> Observe
+    Hangar -.-> Observe
+    Boot -.->|DEV query opt-in| Export
+
+    subgraph Delivery["Validation and publication"]
+        Tests["Unit, Playwright and release audit"]
+        Build["TypeScript and Vite production output"]
+        Pages["GitHub Pages · deploy.yml and release.json"]
+        Tests --> Build --> Pages
+    end
+
+    classDef diagnostics fill:#e8f5ff,stroke:#356990,stroke-dasharray:5 3,color:#142736;
+    class Observe,Buffer,Export diagnostics;

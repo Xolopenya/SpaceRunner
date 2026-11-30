@@ -1,0 +1,108 @@
+flowchart TD
+    subgraph App["Application and run lifecycle"]
+        Main["main.ts · preload and bootstrap"]
+        Game["game.ts · menu, new attempt, pause, results"]
+        Input["input.ts · keyboard, pointer and touch"]
+        Loop["game-loop.ts · input and 120 Hz simulation"]
+        Locale["i18n/ · RU / EN"]
+    end
+
+    subgraph Sim["Authoritative flight and procedural generation"]
+        Model["IntegratedModel · clock, distance, hull, state"]
+        Progress["integrated/progression.ts · 0 / 180 / 360 s"]
+        Director["DifficultyDirector · pressure and recovery"]
+        Source["integratedSource · Mixed Flow and adaptive mine"]
+        Field["RuntimeObstacleField · pooled slots and ownership"]
+        Planner["RuntimePlanningSession · validation and independent replay"]
+        Ship["Ship and fleet/ships.ts · motion, hull and Specter phase"]
+        Collision["IntegratedCollision / IntegratedPrediction · SHIP_COLLIDER"]
+        Fragments["FragmentRun · accepted swept pickups"]
+        Onboarding["onboarding.ts · first-flight guiding sequence"]
+    end
+
+    subgraph View["Rendering and player interface"]
+        Assets["AssetManager / MineAssetManager · local GLB"]
+        World["World · shared Three.js scene and renderer"]
+        Camera["FlightCamera · Hybrid Chase"]
+        Views["IntegratedView / FragmentView · obstacles, shards, warp"]
+        Showcase["ShipShowcase · menu and hangar turntable"]
+        HUD["HUD · flight, menu, pause, settings entry and results"]
+        Audio["AudioManager / SoundPanel · adaptive music and sampled hits"]
+        Feedback["FeedbackOrchestrator · camera, VFX, SFX and HUD"]
+    end
+
+    subgraph Data["Flight results and browser persistence"]
+        Hangar["Hangar / FleetModels · preview and ship choice"]
+        Fleet["FleetStorage · shard credit, purchase and equipment"]
+        Scores["StandalonePlatform / ScoreStorage · personal best"]
+        Storage[("Browser localStorage")]
+    end
+
+    subgraph Dev["Development-only diagnostics · ?telemetry=1"]
+        Observe["telemetry/observe.ts · authoritative facts"]
+        Collector["schema.ts / collector.ts · IDs, bounded rings and summaries"]
+        Inspector["inspector.ts · local JSON download"]
+    end
+
+    subgraph Release["Testing and Pages"]
+        Tests["Node unit tests, Playwright and release audit"]
+        Build["TypeScript + Vite production build"]
+        Pages["deploy.yml · main → GitHub Pages and release.json"]
+    end
+
+    Main -->|creates| Game
+    Main -->|preloads| Assets
+    Main -->|constructs| Model
+    Main --> Locale
+    Game --> Input --> Loop --> Model
+    Game --> Onboarding
+    Onboarding -->|guides opening encounter| Model
+    Model --> Progress
+    Model --> Ship
+    Model --> Collision
+    Model --> Source
+    Progress -->|macro tuning| Source
+    Director -->|section proposal| Source
+    Source --> Field
+    Field --> Planner
+    Planner -->|accepted certificate| Field
+    Planner -->|prediction shares physical profile| Collision
+    Model --> Fragments
+    Field -->|published geometry and shard anchors| Fragments
+    Game --> World
+    Assets -->|cached GLB| World
+    World -->|owns| Camera
+    World -->|owns| Views
+    World -->|owns| Showcase
+    Game --> HUD
+    Game --> Audio
+    Game --> Feedback
+    Model -.->|GameEvents| Feedback
+    Model -->|state for each frame| World
+    Model -->|state and pressure| Audio
+    Model -->|hull, distance, sector| HUD
+    Feedback -->|presentation reactions| World
+    Feedback --> Audio
+    Feedback --> HUD
+    Locale --> HUD
+    Locale --> Audio
+    Locale --> Hangar
+    Game --> Hangar
+    Hangar -->|updates ship| Showcase
+    Hangar --> Fleet
+    Game -->|credits completed attempt once| Fleet
+    Game --> Scores
+    Fleet ==>|reserve, ownership and equipment| Storage
+    Scores ==>|best distance| Storage
+    Locale ==>|language| Storage
+    Audio ==>|volumes and mute| Storage
+    Onboarding ==>|first-flight preference| Storage
+    Model -.->|GameEvents| Observe
+    Fleet -.->|committed purchases and equips| Observe
+    Game -.->|accepted phase, restart and end flush| Observe
+    Observe --> Collector --> Inspector
+    Main -.->|conditional DEV import| Inspector
+    Tests -->|deployment gate| Build --> Pages
+
+    classDef diagnostics fill:#e8f5ff,stroke:#356990,stroke-dasharray:5 3,color:#142736;
+    class Observe,Collector,Inspector diagnostics;
