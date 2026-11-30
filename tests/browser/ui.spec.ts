@@ -256,7 +256,8 @@ for (const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,600],[390,
     });
     await expect(page.locator('#damage')).toBeVisible();
     await expect(page.locator('#phase-notice')).toBeHidden();
-    await expect(page.locator('#phase-label')).toContainText('PHASE 2');
+    await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '2');
+    await expect(page.locator('#phase-label')).toHaveText('Early Sector');
     const inspect = () => page.evaluate(() => {
       const ids=['hull','energy-block','phase-label','damage','phase-notice','pause'];
       const nodes=ids.map(id=>document.getElementById(id)!).filter(n=>n.getClientRects().length);
@@ -281,17 +282,19 @@ for (const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,600],[390,
     await page.evaluate(()=> (window.spaceRunner as any).loop.render(0));
     await expect(page.locator('#damage')).toBeHidden();await expect(page.locator('#phase-notice')).toBeHidden();
     await expect(page.locator('#hull-count')).toHaveText('3');
-    await expect(page.locator('#phase-label')).toContainText('PHASE 1');
+    await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '1');
+    await expect(page.locator('#phase-label')).toHaveText('Early Sector');
     await page.evaluate(()=>{const g=window.spaceRunner as any;while(g.model.elapsed<29 && g.model.state==='PLAYING'){g.loop.update(1/120);g.loop.render(1/120);}});
     await expect(page.locator('#game')).toHaveAttribute('data-state','PLAYING');
     await expect(page.locator('#phase-notice')).toBeHidden();
     await expect(page.locator('#damage')).toBeHidden();
-    await expect(page.locator('#phase-label')).toContainText('PHASE 2');
+    await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '2');
+    await expect(page.locator('#phase-label')).toHaveText('Early Sector');
   });
 }
-rawTest('input hints follow actual method and not window size', async ({browser})=>{
-  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
-  const page=await context.newPage();await page.goto('http://127.0.0.1:5173/');await page.locator('#launch').waitFor();
+rawTest('input hints follow actual method and not window size', async ({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const page=await context.newPage();await page.goto('/');await page.locator('#launch').waitFor();
   await expect(page.locator('#game')).toHaveAttribute('data-input','touch');
   await expect(page.locator('#menu .touch-control')).toBeVisible();
   await page.keyboard.press('KeyW');await expect(page.locator('#menu .desktop-control')).toBeVisible();

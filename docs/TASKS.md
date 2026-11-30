@@ -1,5 +1,14 @@
 # Delivery checklist
 
+## ALPHA-003 — Three-sector endless progression, 2026-11-30
+
+- [x] Created `feature/alpha-003-difficulty-progression` from `e0c036ac1914645e897ce2de1519e5f2a96c2a3b`. The integrated flight enters the localized Hazardous and Deep sectors at 180 s and 360 s of active time.
+- [x] Applied bounded encounter weights through the existing FieldDirector, ambient and pattern producers, station apertures and adaptive mines. Kept the 500 m early acceleration, active-section music, onboarding, pickup rules, fleet economy and original safety gates.
+- [x] Fixed the runtime planner's omission of Bastion's steering scale. Standard's matched opening trace and witnesses hash identically to ALPHA-002 for seeds 11 and 42. Standard, Bastion and Specter completed 930-second fixed-step pilot courses with full hull and zero phase activations.
+- [x] Typecheck, production build and all 399 unit tests passed. The browser scenarios exercise the live sector clock, visibility pause, controlled deaths, results and replay in every sector, and the EN/RU HUD in desktop and emulated touch layouts.
+- [x] Native Chrome completed 920.17 active seconds at approximately 32,842 m with Standard at full hull. The live run reached high and recovery pressure in Deep Sector and retained its one audio context through pause, resize and restart. Three neutral-input continuations also ended in natural deaths, one in each sector.
+- [x] The full Chrome suite passed 181 of 181 on its first executed run, with zero retries or skipped cases. The offline review includes the two-seed balance comparison, resource receipts, bilingual screenshots and four clips.
+
 ## ALPHA-002 — Hangar, ships, and shard reserve, 2026-11-30
 
 - [x] Created `feature/alpha-002-hangar-ships-economy` from `82e537b2f2fef0d8279482c1ed38670bc3afe3b5`, with ALPHA-001 localization and the Space Runner title in both languages.

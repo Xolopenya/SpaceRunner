@@ -42,7 +42,7 @@ export interface PublicationObservation {
   readonly result: TrajectoryResult | { readonly decision: 'unfinished'; readonly reason: 'ACTUAL_REPLAY_BUDGET' };
   readonly metrics: Readonly<ValidationMetrics>;
 }
-const rootCopy = (r: SchedulerRoot): SchedulerRoot => Object.freeze({
+export const copySchedulerRoot = (r: SchedulerRoot): SchedulerRoot => Object.freeze({
   player: Object.freeze({ x: r.player.x, y: r.player.y, vx: r.player.vx, vy: r.player.vy,
     ...(r.player.steeringScale === undefined || r.player.steeringScale === 1 ? {} : { steeringScale: r.player.steeringScale }) }),
   input: Object.freeze({ x: r.input.x, y: r.input.y }), elapsed: r.elapsed, distance: r.distance,
@@ -57,14 +57,14 @@ export function forecastPublication(root: SchedulerRoot, inputs?: readonly Contr
   if(root.homing)throw new RangeError('Feedback forecasts require coupled dynamics');
   if (inputs && (inputs.length > L.horizonTicks || inputs.some(r => !Number.isInteger(r.ticks) || r.ticks < 1 || r.ticks > L.horizonTicks
     || !Number.isFinite(r.input.x) || !Number.isFinite(r.input.y) || Math.abs(r.input.x) > 1 || Math.abs(r.input.y) > 1))) throw new RangeError('Invalid bounded forecast controls');
-  const state = { ...rootCopy(root).player, elapsed: root.elapsed, distance: root.distance, ...(root.release?{release:true as const}:{}) }, prediction = new FlightPrediction();
+  const state = { ...copySchedulerRoot(root).player, elapsed: root.elapsed, distance: root.distance, ...(root.release?{release:true as const}:{}) }, prediction = new FlightPrediction();
   let run = 0, left = inputs?.[0]?.ticks ?? 0, input = root.input;
   for (let tick = 0; tick < S.publicationTicks; tick++) {
     while (inputs && left === 0 && run < inputs.length) { run++; left = inputs[run]?.ticks ?? 0; }
     input = inputs ? inputs[run]?.input ?? { x: 0, y: 0 } : root.input;
     prediction.step(state, input); if (left) left--;
   }
-  return rootCopy({ player: state, input, elapsed: state.elapsed, distance: state.distance, ...(root.release?{release:true as const}:{}) });
+  return copySchedulerRoot({ player: state, input, elapsed: state.elapsed, distance: state.distance, ...(root.release?{release:true as const}:{}) });
 }
 function neutralControls(c: FieldValidationContext): readonly ControlRun[] | undefined {
   let elapsed = c.elapsed, distance = c.distance, end = 0;
@@ -112,7 +112,7 @@ export class PlanningSession {
     publicationRoot?: SchedulerRoot) {
     this.section = Object.freeze({ ...section }); this.ledger = ledger;
     this.field = new FieldGenerator(section.seed);
-    const expected = forecastPublication(root); this.target = rootCopy(publicationRoot ?? expected);
+    const expected = forecastPublication(root); this.target = copySchedulerRoot(publicationRoot ?? expected);
     if (this.target.elapsed !== expected.elapsed || this.target.distance !== expected.distance) throw new RangeError('Publication forecast must use the exact144-step clock');
     if (committed.length > L.maxHazards) { this.finish('blocked', 'CAPACITY'); return; }
     if (!this.completeKnownField(committed, root.distance)) { this.finish('blocked', 'INCOMPLETE_KNOWN_FIELD'); return; }
@@ -149,7 +149,7 @@ export class PlanningSession {
     if (this.counts.searches > L.maxSearches || this.counts.replays > L.maxReplays) this.fail('TRANSACTION_WORK_LIMIT');
     if (tick === S.publicationTicks) {
       if (this.currentPhase !== 'ready' || !this.publishedWitness) return this.finish('omitted-uncertified', this.failure ?? 'PLANNING_DEADLINE');
-      const actual = rootCopy(current), expectedField = this.publishedWitness.context.committed;
+      const actual = copySchedulerRoot(current), expectedField = this.publishedWitness.context.committed;
       if (JSON.stringify(actual) !== JSON.stringify(this.target)) return this.finish('omitted-uncertified', 'PUBLICATION_ROOT_CHANGED');
       const actualField = visibleAt(committed, actual.distance);
       if (actualField.length !== expectedField.length || actualField.some((h, i) => !sameHazard(h, expectedField[i]!))) return this.finish('omitted-uncertified', 'COMMITTED_FIELD_CHANGED');
@@ -178,7 +178,7 @@ export class PlanningSession {
       const ambient = this.field.propose(s.firstCell, s.cellCount);
       transaction = kind === 'empty-fallback' ? Object.freeze({ ...ambient, hazards: Object.freeze([]) }) : ambient;
     }
-    const context: FieldValidationContext = { ...rootCopy(root), committed: Object.freeze([...committed]), candidate: transaction };
+    const context: FieldValidationContext = { ...copySchedulerRoot(root), committed: Object.freeze([...committed]), candidate: transaction };
     const record: AttemptRecord = { kind, identity: `${s.id}/${kind}`, transaction, context };
     this.attempts.push(record);
     const structure = this.field.inspect(transaction, committed);

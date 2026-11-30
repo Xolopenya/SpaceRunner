@@ -43,13 +43,15 @@ test('hotfix production menu music, passive flight, Phase 2 and restart', async 
   await page.waitForFunction(() => Number(document.querySelector('#distance')!.textContent!.replaceAll(',', '')) >= 510, {}, { timeout: 45000 });
   await page.screenshot({ path: 'test-results/hotfix-phase2.png' });
   await page.locator('#pause').click(); const distance = await page.locator('#distance').textContent();
-  await expect(page.locator('#phase-label')).toContainText('PHASE 2');
+  await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '2');
+  await expect(page.locator('#phase-label')).toHaveText('Early Sector');
   expect(await page.locator('#phase-label').getAttribute('data-gap')).toBe('0');
   const speed = Number(await page.locator('#phase-label').getAttribute('data-speed')); expect(speed).toBeGreaterThan(24);
   await page.waitForTimeout(300); expect(await page.locator('#distance').textContent()).toBe(distance);
   await page.locator('#resume').click(); await expect.poll(() => page.locator('#distance').textContent()).not.toBe(distance);
   await page.locator('#pause').click(); await page.locator('#restart-pause').click();
-  await expect(page.locator('#phase-label')).toContainText('PHASE 1');
+  await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '1');
+  await expect(page.locator('#phase-label')).toHaveText('Early Sector');
   await expect(page.locator('#hull')).toHaveAttribute('aria-valuenow', '3');
   expect(await page.locator('#phase-label').getAttribute('data-gap')).toBe('48');
   expect(downloads).toHaveLength(7); expect(await page.evaluate(() => [window.hotfixAudio.contexts, window.hotfixAudio.loops])).toEqual([1, 4]);
@@ -245,7 +247,7 @@ test('mobile sound controls fit portrait and landscape, remain touch accessible 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const page = await context.newPage();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
-  await page.goto('http://127.0.0.1:5173/?debug&seed=42');
+  await page.goto('/?debug&seed=42');
   await expect(page.locator('#game')).toHaveAttribute('data-state', 'MENU');
   await page.getByRole('button', { name: 'Sound settings', exact: true }).tap();
   await expect(page.locator('#sound-settings')).toBeVisible();

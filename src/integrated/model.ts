@@ -12,6 +12,9 @@ import { withOpening } from '../onboarding.ts';
 import type { OpeningSource } from '../onboarding.ts';
 import { PHASE_DRIVE, SHIPS } from '../fleet/ships.ts';
 import type { ShipId } from '../fleet/ships.ts';
+import type { Axis } from '../core/ship.ts';
+import { PROGRESSION, sectorAt } from './progression.ts';
+import type { Sector } from './progression.ts';
 
 export const INTEGRATED_GEOMETRY: ValidationGeometry = Object.freeze<ValidationGeometry>({
   ...ADAPTIVE_GEOMETRY, version: `integrated-compound-homing-v1/${SHIP_COLLIDER.version}`, shipProfile: SHIP_COLLIDER,
@@ -27,11 +30,12 @@ export const INTEGRATED_GEOMETRY: ValidationGeometry = Object.freeze<ValidationG
 });
 
 export function integratedSource(homing: AdaptiveSource): RuntimeEncounterSource {
-  let distance = 0, extra = 0, original: Parameters<RuntimeEncounterSource['candidate']>[0];
+  let distance = 0, sector: Sector = 1, extra = 0, original: Parameters<RuntimeEncounterSource['candidate']>[0];
   return {
     version: 'integrated-playable-v1', diagnostics: true, planningFrame: homing.planningFrame,
     next(seed, cursor) {
-      const decision = homing.next(seed, cursor); original = decision.section;
+      const decision = homing.next(seed, cursor, sector === 1 ? undefined : PROGRESSION.encounters[sector]);
+      original = decision.section;
       extra = distance < RELEASE.phase2Distance && original.cellCount <= 4 ? RELEASE.phase1ExtraCells : 0;
       return { section: { ...original, cellCount: original.cellCount + extra, endDistance: original.endDistance + extra * 24 },
         next: { ...decision.next, firstCell: decision.next.firstCell + extra } };
@@ -43,11 +47,11 @@ export function integratedSource(homing: AdaptiveSource): RuntimeEncounterSource
         transaction: extend(original.encounter === 'moving-mine' ? c.transaction : placePassivePressure(c.transaction, root, known)),
         ...(c.fallback ? { fallback: extend(c.fallback) } : {}) };
     },
-    advance(root) { distance = root.distance; homing.advance(root); },
+    advance(root) { distance = root.distance; sector = sectorAt(root.elapsed); homing.advance(root); },
     bindRoot: (root, known) => homing.bindRoot(root, known),
     published: (transaction, root) => homing.published(transaction, root),
     pose: (h, elapsed) => homing.pose(h, elapsed),
-    reset() { distance = extra = 0; homing.reset(); },
+    reset() { distance = extra = 0; sector = 1; homing.reset(); },
     trace: () => homing.trace(),
   };
 }
@@ -72,6 +76,7 @@ export class IntegratedModel extends ReleaseModel {
   override dispose(): void { super.dispose(); this.homing.reset(); }
 
   get shipId(): ShipId { return this.#shipId; }
+  get sector(): Sector { return sectorAt(this.elapsed); }
   get maxHull(): number { return SHIPS[this.#shipId].hull; }
   get phaseActive(): boolean { return this.elapsed < this.#phaseUntil && this.invulnerability > 0; }
   get phaseCooldown(): number { return Math.max(0, this.#phaseReadyAt - this.elapsed); }
@@ -83,6 +88,15 @@ export class IntegratedModel extends ReleaseModel {
     this.ship.steeringScale = SHIPS[shipId].steering;
     super.start(seed);
     this.hull = this.maxHull;
+  }
+
+  override step(dt: number, axis: Axis): void {
+    const previous = this.sector;
+    super.step(dt, axis);
+    const current = this.sector;
+    if (current !== previous) this.events.emit('game.phaseChanged', {
+      runId: this.runId, elapsed: this.elapsed, scope: 'sector', previous, current,
+    });
   }
 
   activatePhase(): boolean {

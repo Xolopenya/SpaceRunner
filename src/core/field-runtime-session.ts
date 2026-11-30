@@ -12,7 +12,7 @@ import type { ScheduledSection } from './field-director.ts';
 import type { OwnershipLedger } from './field-ownership.ts';
 
 import type { SchedulerRoot, PlanningPhase, AttemptRecord, PlanningOutcome, PublicationObservation } from './field-scheduler.ts';
-import { visibleAt } from './field-scheduler.ts';
+import { copySchedulerRoot, visibleAt } from './field-scheduler.ts';
 
 /** One explicit DEV candidate, using the same coordinator and publication gate. */
 export interface RuntimeCandidate {
@@ -28,10 +28,6 @@ export interface RuntimeCandidate {
   readonly generationReason?: string;
 }
 
-const rootCopy = (r: SchedulerRoot): SchedulerRoot => Object.freeze({
-  player: Object.freeze({ x: r.player.x, y: r.player.y, vx: r.player.vx, vy: r.player.vy }),
-  input: Object.freeze({ x: r.input.x, y: r.input.y }), elapsed: r.elapsed, distance: r.distance,
-  ...(r.release?{release:true as const}:{}), ...(r.homing?{homing:Object.freeze({...r.homing})}:{}) });
 const zeroMetrics = (): ValidationMetrics => ({ propagations: 0, narrowQueries: 0, broadPhaseSkips: 0, clockSteps: 0,
   searchPropagations: 0, replayPropagations: 0, replayQueries: 0, peakFrontier: 0, peakExpansion: 0, searches: 0, replays: 0, planningTicks: 0 });
 function neutralControls(c: FieldValidationContext, geometry?: ValidationGeometry): readonly ControlRun[] | undefined {
@@ -118,7 +114,7 @@ export class RuntimePlanningSession {
       const proposalHint = this.custom?.preferCurrentFieldGoals ? undefined : hint;
       if (resolving && !this.resolve(current, committed, proposalHint)) return this.result;
       const transaction = this.attempts.at(-1)!.transaction!;
-      const context = { ...rootCopy(current), committed: visibleAt(committed, current.distance), candidate: transaction,
+      const context = { ...copySchedulerRoot(current), committed: visibleAt(committed, current.distance), candidate: transaction,
         ...(this.custom ? { reservedUntilDistance: transaction.endDistance } : {}) };
       const options = this.custom ? { geometry: this.custom.geometry } : {};
       const job = resolving ? beginResolvedRuntimeSearch(context, options, proposalHint)
@@ -150,7 +146,7 @@ export class RuntimePlanningSession {
 
   /** Only a pending reservation changes. No active hazard or prepared proof is reused. */
   private resolve(current: SchedulerRoot, committed: readonly PlannedHazard[], hint?:ControlHint): boolean {
-    const record = this.attempts.at(-1)!, template = record.transaction!, root = rootCopy(current), started = performance.now();
+    const record = this.attempts.at(-1)!, template = record.transaction!, root = copySchedulerRoot(current), started = performance.now();
     let transaction: FieldTransaction;
     try { transaction = this.custom!.resolveAtPublication!(root); }
     catch (error) {
@@ -226,7 +222,7 @@ export class RuntimePlanningSession {
       transaction = kind === 'empty-fallback' ? Object.freeze({ ...ambient, hazards: Object.freeze([]) })
         : this.rootAware && kind === 'ambient-fallback' ? this.custom!.fallback ?? ambient : ambient;
     }
-    const context: FieldValidationContext = { ...rootCopy(root), committed: Object.freeze([...committed]), candidate: transaction,
+    const context: FieldValidationContext = { ...copySchedulerRoot(root), committed: Object.freeze([...committed]), candidate: transaction,
       ...(this.custom ? { reservedUntilDistance: transaction.endDistance } : {}) };
     const record: AttemptRecord = { kind, identity: `${s.id}/${kind}`, transaction, context };
     this.attempts.push(record);

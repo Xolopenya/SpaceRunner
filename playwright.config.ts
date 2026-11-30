@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
+const devPort = Number(process.env.PLAYWRIGHT_DEV_PORT ?? 5173);
+if (!Number.isInteger(devPort) || devPort < 1 || devPort > 65535) throw new RangeError('Invalid Playwright dev-server port');
+const devURL = `http://127.0.0.1:${devPort}`;
+
 export default defineConfig({
   testDir: './tests/browser',
   timeout: 30_000,
@@ -9,12 +13,13 @@ export default defineConfig({
   use: {
     channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome',
     headless: true,
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: devURL,
     viewport: { width: 1280, height: 800 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
   projects: [
+    { name: 'progression', testMatch: 'progression.spec.ts', timeout: 120_000 },
     { name: 'fleet', testMatch: 'fleet.spec.ts', timeout: 120_000 },
     { name: 'localization', testMatch: 'localization.spec.ts', timeout: 120_000 },
     { name: 'boundary', testMatch: 'boundary.spec.ts', timeout: 120_000 },
@@ -47,7 +52,7 @@ export default defineConfig({
     { name: 'ui', testMatch: 'ui.spec.ts', use: { viewport: { width: 1440, height: 900 } } },
   ],
   webServer: [
-    { command: 'npm run dev -- --port 5173 --strictPort', url: 'http://127.0.0.1:5173', reuseExistingServer: true },
+    { command: `npm run dev -- --port ${devPort} --strictPort`, url: devURL, reuseExistingServer: true },
     { command: 'npm run preview -- --port 4173 --strictPort', url: 'http://127.0.0.1:4173', reuseExistingServer: true },
   ],
 });

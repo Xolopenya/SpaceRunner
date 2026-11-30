@@ -86,10 +86,13 @@ export function movingMineSource(configuration?: MineConfiguration, first = fals
   const flow = mixedFlowSource();
   return Object.freeze<RuntimeEncounterSource>({ version: S.version, diagnostics: true,
     pose: (h, elapsed) => isMine(h) ? { x: mineX(h, elapsed), y: mineY(h, elapsed) } : h,
-    next(seed, raw) {
-      const cursor = raw as MineCursor, history = cursor.mine ?? { ordinary: 0, count: 0 }, base = flow.next(seed, cursor);
-      const selected = (first && !history.count) || (base.section.encounter !== 'station-wreck' && history.ordinary >= S.minimumOrdinary
-        && (history.ordinary >= S.maximumOrdinary || random(seed, `${cursor.index}/selection`).next() < S.chance));
+    next(seed, raw, tuning) {
+      const cursor = raw as MineCursor, history = cursor.mine ?? { ordinary: 0, count: 0 }, base = flow.next(seed, cursor, tuning);
+      const recovery = tuning && base.section.pacing === 'recovery';
+      const mine = tuning?.mine;
+      const selected = !recovery && ((first && !history.count) || (base.section.encounter !== 'station-wreck'
+        && history.ordinary >= (mine?.minimum ?? S.minimumOrdinary)
+        && (history.ordinary >= (mine?.maximum ?? S.maximumOrdinary) || random(seed, `${cursor.index}/selection`).next() < (mine?.chance ?? S.chance))));
       if (!selected) return { section: base.section, next: Object.freeze({ ...base.next, mine: { ...history, ordinary: history.ordinary + 1 } }) };
       // Preserve the original X sign for paired seeds; use its speed bit for Y.
       // Changing policy then isolates velocity rather than also reshuffling sides.

@@ -1,4 +1,5 @@
 import type { PacingState } from '../core/field-director.ts';
+import type { Sector } from '../integrated/progression.ts';
 
 export interface EventContext { readonly runId: number; readonly elapsed: number }
 export interface EventPosition { readonly x: number; readonly y: number; readonly z: number }
@@ -25,6 +26,7 @@ export interface GameEventMap {
   };
   'game.phaseChanged': EventContext & (
     { readonly scope: 'progression'; readonly previous: 1; readonly current: 2 } |
+    { readonly scope: 'sector'; readonly previous: Sector; readonly current: Sector } |
     { readonly scope: 'director'; readonly previous: PacingState | 'start'; readonly current: PacingState;
       readonly intensity: number; readonly sectionId: string; readonly startDistance: number }
   );

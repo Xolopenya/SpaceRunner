@@ -197,11 +197,13 @@ for (const language of ['en', 'ru'] as const) {
       await page.keyboard.press('Escape');
       await page.locator('#launch').click();
       await advance(page, 75);
-      await expect(page.locator('#phase-label')).toHaveText(ru ? 'ФАЗА 1 · Обычный полёт' : 'PHASE 1 · Normal flight');
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '1');
+      await expect(page.locator('#phase-label')).toHaveText(ru ? 'Начальный сектор' : 'Early Sector');
       await expect(page.locator('#telemetry')).toHaveText(ru ? /\d+ м\/с/ : /\d+ m\/s/);
       await shot(page, 'hud', language);
       await advance(page, 501);
-      await expect(page.locator('#phase-label')).toHaveText(ru ? 'ФАЗА 2 · Опасный сектор' : 'PHASE 2 · Dangerous sector');
+      await expect(page.locator('#phase-label')).toHaveAttribute('data-flight-phase', '2');
+      await expect(page.locator('#phase-label')).toHaveText(ru ? 'Начальный сектор' : 'Early Sector');
       await expect(page.locator('#phase-notice')).toHaveText(ru ? 'Впереди ускорение' : 'Faster flight ahead');
       await expect(page.locator('#phase-notice')).toBeVisible();
       await shot(page, 'phase', language);

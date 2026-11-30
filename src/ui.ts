@@ -7,8 +7,12 @@ import type { CompletedRun } from './run-results.ts';
 import { openingStage } from './onboarding.ts';
 import type { Localization } from './i18n/index.ts';
 import { IntegratedModel } from './integrated/model.ts';
+import { PROGRESSION } from './integrated/progression.ts';
+import type { Sector } from './integrated/progression.ts';
 
 export type PauseMessage = 'pause.manual' | 'pause.audio' | 'pause.blur' | 'pause.hidden' | 'pause.graphicsLost' | 'pause.graphicsRestored';
+
+const SECTOR_NAME = { 1: 'hud.sectorEarly', 2: 'hud.sectorHazardous', 3: 'hud.sectorDeep' } as const;
 
 export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -53,6 +57,8 @@ export class HUD {
   private phaseAt=0;
   private phaseShown=1;
   private lastPhase = 0;
+  private lastSector?: Sector;
+  private sectorNotice?: { sector: Sector; at: number };
   private lastScore = -1;
   private lastHull = -1;
   private lastMaxHull = -1;
@@ -77,8 +83,9 @@ export class HUD {
         this.damage.hidden = true;
         this.lastHit = false;
         this.game.dataset.hit = 'false';
-        this.lastPhase = 1;
-        this.renderPhase(1);
+        this.lastPhase = 0;
+        this.lastSector = undefined;
+        this.sectorNotice = undefined;
         delete this.game.dataset.damageAt;
         this.game.dataset.recordBroken = 'false';
         this.game.dataset.runEnded = 'false';
@@ -90,6 +97,9 @@ export class HUD {
         text(this.energyPlus, this.locale.t('hud.pickup', { count: this.locale.formatNumber(this.pickupDelta) }));
         break;
       case 'player.damage': this.game.dataset.damageAt = String(event.payload.elapsed); break;
+      case 'game.phaseChanged':
+        if (event.payload.scope === 'sector') this.sectorNotice = { sector: event.payload.current, at: event.payload.elapsed };
+        break;
       case 'score.recordBroken': this.game.dataset.recordBroken = 'true'; break;
       case 'run.ended': this.game.dataset.runEnded = 'true'; break;
     }
@@ -112,6 +122,7 @@ export class HUD {
     this.renderSummary(model, best, pauseReason, result);
     this.renderHull(model);
     this.updateDrive(model);
+    this.renderPhase(model);
     text(element('final-energy'), String(result?.energy ?? fragmentsOf(model)?.count ?? 0).padStart(2, '0'));
     const newRecord = state === 'GAME_OVER' && result?.newRecord === true;
     element('new-record').hidden = !newRecord;
@@ -128,7 +139,8 @@ export class HUD {
     this.lastDrive = '';
     this.updateDrive(model);
     this.renderSpeed(Math.round(model.speed));
-    this.renderPhase(this.lastPhase || 1);
+    this.renderPhase(model);
+    this.renderPhaseNotice(model);
     if (this.pickupDelta) text(this.energyPlus, this.locale.t('hud.pickup', { count: this.locale.formatNumber(this.pickupDelta) }));
     this.renderLessonStep();
   }
@@ -152,10 +164,29 @@ export class HUD {
     }
   }
 
-  private renderPhase(phase: number): void {
-    const name = this.locale.t(phase === 2 ? 'hud.phaseDanger' : 'hud.phaseNormal');
-    text(this.phaseLabel, this.locale.t('hud.phase', { number: phase, name }));
+  private renderPhase(model: GameModel): void {
+    const phase = 'phase' in model ? Number(model.phase) : 1;
+    const sector = model instanceof IntegratedModel ? model.sector : undefined;
+    this.lastPhase = phase;
+    this.lastSector = sector;
+    if (sector) text(this.phaseLabel, this.locale.t(SECTOR_NAME[sector]));
+    else {
+      const name = this.locale.t(phase === 2 ? 'hud.phaseDanger' : 'hud.phaseNormal');
+      text(this.phaseLabel, this.locale.t('hud.phase', { number: phase, name }));
+    }
     this.phaseLabel.dataset.gap = String(phase === 1 ? RELEASE.phase1ExtraCells * RELEASE.cellSize : 0);
+    this.phaseLabel.dataset.flightPhase = String(phase);
+    if (sector) this.phaseLabel.dataset.sector = String(sector);
+  }
+
+  private renderPhaseNotice(model: GameModel): void {
+    const notice = this.sectorNotice;
+    const sector = notice && model.elapsed - notice.at <= PROGRESSION.announcementSeconds ? notice.sector : undefined;
+    const speedChange = this.phaseShown === 2 && model.elapsed - this.phaseAt <= PROGRESSION.announcementSeconds;
+    const visible = model.state === 'PLAYING' && model.invulnerability <= 0 && (sector !== undefined || speedChange);
+    this.phaseNotice.hidden = !visible;
+    if (visible) text(this.phaseNotice, sector ? this.locale.t('hud.sectorEntered', { name: this.locale.t(SECTOR_NAME[sector]) })
+      : this.locale.t('hud.phaseNotice'));
   }
 
   private renderDistance(distance: number): void {
@@ -227,12 +258,10 @@ export class HUD {
     const phase='phase' in model ? Number(model.phase) : 1;
     if(phase===1){this.phaseShown=1;this.phaseAt=0;}
     if(phase===2&&this.phaseShown===1){this.phaseShown=2;this.phaseAt=model.elapsed;}
-    if (this.lastPhase !== phase) {
-      this.lastPhase = phase;
-      this.renderPhase(phase);
-    }
+    const sector = model instanceof IntegratedModel ? model.sector : undefined;
+    if (this.lastPhase !== phase || this.lastSector !== sector) this.renderPhase(model);
     this.phaseLabel.dataset.speed = String(model.speed);
-    this.phaseNotice.hidden = model.state !== 'PLAYING' || phase !== 2 || model.elapsed - this.phaseAt > 3 || model.invulnerability > 0;
+    this.renderPhaseNotice(model);
 
     if (this.lastScore !== model.score) {
       this.lastScore = model.score;

@@ -25,8 +25,8 @@ export class AdaptiveSource implements RuntimeEncounterSource {
  readonly samples:PursuitSample[]=[];readonly encounters:PlannedHazard[]=[];
  liveUpdates=0;
  constructor(first=false,preset:HomingPreset='balanced'){this.first=first;this.preset=preset;}
- next(seed:Parameters<RuntimeEncounterSource['next']>[0],cursor:Parameters<RuntimeEncounterSource['next']>[1]){
-  const decision=(this.first?movingMineSource(undefined,true):this.base).next(seed,cursor);
+ next(...args:Parameters<RuntimeEncounterSource['next']>){
+  const [seed,cursor]=args,decision=(this.first?movingMineSource(undefined,true):this.base).next(...args);
   return decision.section.encounter==='moving-mine'?{...decision,section:Object.freeze({...decision.section,version:H.version,id:`${H.version}/${seed}/${cursor.index}`})}:decision;
  }
  candidate(section:Parameters<RuntimeEncounterSource['candidate']>[0],committed:readonly PlannedHazard[]=[],root?:SchedulerRoot){

@@ -7,6 +7,10 @@ import { FIELD_POLICIES, PRESSURE_SETTINGS as P } from './field-policy.ts';
 import type { FieldPolicy } from './field-policy.ts';
 
 export type PacingState = 'regular' | 'rising' | 'high' | 'recovery';
+export interface DirectorTuning {
+  readonly minimumPatternChance: number;
+  readonly regularNarrowingChance: number;
+}
 export interface DirectorCursor {
   readonly index: number;
   readonly firstCell: number;
@@ -66,7 +70,7 @@ export class DifficultyDirector {
     if (!Number.isInteger(firstCell) || firstCell < 0 || firstCell > FIELD_LIMITS.maxCell - 5) throw new RangeError('Invalid initial cell');
     return Object.freeze({ index: 0, firstCell, previous: 'start', regularStreak: 0, lastFamilies: Object.freeze([]), coverageMask: 15, lastCorner: -1 });
   }
-  next(cursor: DirectorCursor): { readonly section: ScheduledSection; readonly next: DirectorCursor } {
+  next(cursor: DirectorCursor, tuning?: DirectorTuning): { readonly section: ScheduledSection; readonly next: DirectorCursor } {
     if (!Number.isSafeInteger(cursor.index) || cursor.index < 0 || cursor.index === Number.MAX_SAFE_INTEGER
       || !Number.isInteger(cursor.firstCell) || cursor.firstCell < 0 || cursor.firstCell > FIELD_LIMITS.maxCell - 5
       || !['start', 'regular', 'rising', 'high', 'recovery'].includes(cursor.previous)
@@ -77,7 +81,8 @@ export class DifficultyDirector {
     const pressure = this.policy === 'pressure', version = FIELD_POLICIES[this.policy].version;
     const random = (purpose: string) => keyed(this.seed, cursor, purpose, version);
     const startDistance = cursor.firstCell * FIELD_LIMITS.cellSize, progress = contentProgress(startDistance);
-    const encounterProbability = pressure ? 1 : policyValue(S.patternChanceStart + (S.patternChanceEnd - S.patternChanceStart) * progress);
+    const encounterProbability = pressure ? 1 : Math.max(tuning?.minimumPatternChance ?? 0,
+      policyValue(S.patternChanceStart + (S.patternChanceEnd - S.patternChanceStart) * progress));
     const choice = random('pacing').next();
     let pacing: PacingState;
     if (cursor.previous === 'start') pacing = 'regular';
@@ -92,7 +97,8 @@ export class DifficultyDirector {
       const eligible = (['narrowing', 'alternating', 'vertical-weave'] as const).filter(f => !cursor.lastFamilies.includes(f));
       family = eligible[Math.floor(familyChoice * eligible.length)]!;
     } else if (pacing !== 'recovery' && cursor.previous !== 'start' && familyChoice < encounterProbability) {
-      const eligible = (pacing === 'rising' ? ['scattered', 'narrowing'] : ['scattered']) as PatternFamily[];
+      const narrowing = pacing === 'rising' || (tuning && random('regular-family-pool').next() < tuning.regularNarrowingChance);
+      const eligible = (narrowing ? ['scattered', 'narrowing'] : ['scattered']) as PatternFamily[];
       const available = eligible.filter(f => !cursor.lastFamilies.includes(f));
       if (available.length) family = available[Math.floor(random('eligible-family').next() * available.length)]!;
     }

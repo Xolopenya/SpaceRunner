@@ -14,10 +14,11 @@ import type { FieldPolicy } from '../core/field-policy.ts';
 import type { RuntimeCandidate } from '../core/field-runtime-session.ts';
 import type { ScheduledSection } from '../core/field-director.ts';
 import type { ValidationBudget } from '../core/field-validator-types.ts';
+import type { SectorEncounters } from '../integrated/progression.ts';
 
 export interface RuntimeEncounterSource {
   readonly version: string;
-  next(seed: number, cursor: DirectorCursor): ReturnType<DifficultyDirector['next']>;
+  next(seed: number, cursor: DirectorCursor, tuning?: SectorEncounters): ReturnType<DifficultyDirector['next']>;
   candidate(section: ScheduledSection, committed?: readonly PlannedHazard[], root?: SchedulerRoot): RuntimeCandidate;
   /** Authoritative pose hook; only the explicit moving experiment supplies it. */
   pose?(hazard: PlannedHazard, elapsed: number): Readonly<{ x: number; y: number }>;

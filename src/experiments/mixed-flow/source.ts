@@ -48,11 +48,14 @@ export const FLOW_GEOMETRY: ValidationGeometry = Object.freeze({ ...WRECK_GEOMET
  */
 export function mixedFlowSource(forcedAperture?: Aperture): RuntimeEncounterSource {
   return Object.freeze<RuntimeEncounterSource>({ version: S.version, diagnostics: true,
-    next(seed, raw) {
+    next(seed, raw, tuning) {
       const cursor = raw as FlowCursor, history = cursor.flow ?? { ordinary: 0, apertureMask: 31, lastAperture: -1 };
-      const base = new DifficultyDirector(seed).next(cursor);
-      const structure = history.ordinary >= S.minimumOrdinarySections && (history.ordinary >= S.maximumOrdinarySections
-        || random(seed, cursor, 'structure').next() < S.structureChance);
+      const base = new DifficultyDirector(seed).next(cursor, tuning?.director);
+      const recovery = tuning && base.section.pacing === 'recovery';
+      const station = tuning?.station;
+      const structure = !recovery && history.ordinary >= (station?.minimum ?? S.minimumOrdinarySections)
+        && (history.ordinary >= (station?.maximum ?? S.maximumOrdinarySections)
+          || random(seed, cursor, 'structure').next() < (station?.chance ?? S.structureChance));
       let aperture: Aperture | undefined, mask = history.apertureMask, last = history.lastAperture;
       if (structure) {
         const available = APERTURE_NAMES.map((_, i) => i).filter(i => ((mask || 31) & (1 << i)) && i !== last);
@@ -60,9 +63,12 @@ export function mixedFlowSource(forcedAperture?: Aperture): RuntimeEncounterSour
         aperture = APERTURE_NAMES[index]!; mask = (mask || 31) & ~(1 << index); last = index;
       }
       const family = structure ? 'ambient' : base.section.family;
-      const contentCells = family === 'ambient' ? S.ambientCells + +(base.section.pacing === 'regular' && random(seed, cursor, 'span').next() < .35) : PATTERN_RULES[family].minCells;
+      const contentCells = tuning && recovery ? tuning.recoveryCells : family === 'ambient'
+        ? S.ambientCells + +(base.section.pacing === 'regular' && random(seed, cursor, 'span').next() < .35)
+        : PATTERN_RULES[family].minCells;
       const cellCount = structure ? WRECK.cellCount : contentCells + S.ownedTailCells;
-      const intensity = base.section.pacing === 'high' ? S.highIntensity : base.section.pacing === 'rising' ? S.risingIntensity : S.regularIntensity;
+      const intensity = tuning?.intensity[base.section.pacing]
+        ?? (base.section.pacing === 'high' ? S.highIntensity : base.section.pacing === 'rising' ? S.risingIntensity : S.regularIntensity);
       const encounter = structure ? 'station-wreck' : family;
       const section: ScheduledSection = Object.freeze({ ...base.section, version: S.version,
         id: `${S.version}/${seed}/${cursor.index}/${cursor.firstCell}/${cellCount}/${encounter}/${aperture ?? 'none'}`,
