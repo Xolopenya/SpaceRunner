@@ -1,6 +1,8 @@
-# Yandex Metrica — METRIKA-001
+# Yandex Metrica — METRIKA-002
 
-Space Runner loads the official async tag for counter `114791796` after a player chooses **Allow statistics**. The notice is available in English and Russian in the main menu. Launch is available before a choice. The choice is saved in browser storage when available and can be changed through **Statistics**. Declining stops the game's goal calls immediately and sets Yandex's opt-out flag. Reloading after declining starts the page without the third-party tag.
+When the main menu first loads, players without a saved choice see a dialog in English or Russian. **Allow statistics** loads the official async tag for counter `114791796`. **Play without statistics** declines tracking. Escape closes the dialog and keeps the current setting. Both choices allow play.
+
+The menu's **Statistics** button reopens the dialog. Existing `allow` and `decline` values under `space-runner.statistics.v1` remain valid. If storage is unavailable, the choice lasts for the page. Declining stops gameplay goal calls immediately and sets Yandex's opt-out flag. Reloading after declining starts the page without the tag.
 
 After consent, Metrica may record a page visit and its standard browser/network data. Space Runner gives the tag the page path without the query string or a supplied referrer. Webvisor, click maps, outbound link tracking, accurate bounce tracking and ecommerce are disabled. Gameplay payloads contain the fields below and omit names, emails, free text, flight coordinates and persistent account identifiers. The app creates a random session ID in page memory. [Yandex tag setup](https://yandex.com/support/metrica/en/code/counter-initialize) · [Yandex opt-out](https://yandex.com/support/metrica/en/general/user-opt-out)
 

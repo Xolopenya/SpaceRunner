@@ -26,10 +26,10 @@ function parseChoice(value: string | null): Choice | undefined {
 
 export function bindStatisticsConsent(onChange: (granted: boolean) => void, signal: AbortSignal): void {
   const consent = new StatisticsConsent();
-  const notice = document.querySelector<HTMLDetailsElement>('#statistics')!;
-  const summary = notice.querySelector('summary')!;
-  const allow = notice.querySelector<HTMLButtonElement>('#statistics-allow')!;
-  const decline = notice.querySelector<HTMLButtonElement>('#statistics-decline')!;
+  const entry = document.querySelector<HTMLButtonElement>('#statistics')!;
+  const dialog = document.querySelector<HTMLDialogElement>('#statistics-dialog')!;
+  const allow = dialog.querySelector<HTMLButtonElement>('#statistics-allow')!;
+  const decline = dialog.querySelector<HTMLButtonElement>('#statistics-decline')!;
   const apply = () => {
     allow.setAttribute('aria-pressed', String(consent.choice === 'allow'));
     decline.setAttribute('aria-pressed', String(consent.choice === 'decline'));
@@ -38,10 +38,13 @@ export function bindStatisticsConsent(onChange: (granted: boolean) => void, sign
   const select = (choice: Choice) => {
     consent.select(choice);
     apply();
-    notice.open = false;
-    summary.focus();
+    dialog.close();
   };
-  notice.open = consent.choice === undefined;
+  entry.addEventListener('click', () => dialog.showModal(), { signal });
+  // Keep the game's window-level pause shortcut from cancelling native dialog dismissal.
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.stopPropagation();
+  }, { signal });
   allow.addEventListener('click', () => select('allow'), { signal });
   decline.addEventListener('click', () => select('decline'), { signal });
   window.addEventListener('storage', event => {
@@ -51,4 +54,5 @@ export function bindStatisticsConsent(onChange: (granted: boolean) => void, sign
     apply();
   }, { signal });
   apply();
+  if (!consent.choice && !document.getElementById('menu')!.hidden) dialog.showModal();
 }

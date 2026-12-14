@@ -33,7 +33,6 @@ const message = document.getElementById('loading-message')!;
 const locale = new Localization(navigator.languages, navigator.language);
 bindLocalization(locale, events.signal);
 const metrica = new YandexMetrica(window, document, import.meta.env.PROD || new URLSearchParams(location.search).get('metrika') === '1', import.meta.env.DEV);
-bindStatisticsConsent(granted => metrica.setConsent(granted), events.signal);
 let loadingCopy = () => locale.t('loading.preparing');
 const renderLoading = () => { if (!game) message.textContent = loadingCopy(); };
 locale.onChange(renderLoading, events.signal);
@@ -161,6 +160,7 @@ async function boot(): Promise<void> {
       if (disposed) return;
     }
     game = new Game(assets, locale, undefined, debugFactory, developerModel, telemetry, metrica);
+    bindStatisticsConsent(granted => metrica.setConsent(granted), events.signal);
     structureView?.bind(game.world.hazards);
     if (!integrated) game.world.flightCamera.setMode('baseline');
     if (import.meta.env.DEV && new URLSearchParams(location.search).get('debug') === 'camera') {

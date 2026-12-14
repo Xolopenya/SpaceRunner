@@ -54,15 +54,18 @@
           </div>
         </aside>
         <aside class="menu-record record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="menu-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div></aside>
-        <details id="statistics" class="statistics">
-          <summary data-i18n="statistics.title"></summary>
-          <p data-i18n="statistics.notice"></p>
-          <div class="statistics-actions">
-            <button id="statistics-decline" class="text-button" type="button" data-i18n="statistics.decline"></button>
-            <button id="statistics-allow" class="text-button" type="button" data-i18n="statistics.allow"></button>
-          </div>
-        </details>
+        <button id="statistics" class="text-button" type="button" aria-haspopup="dialog" aria-controls="statistics-dialog" data-i18n="statistics.title"></button>
       </section>
+      <dialog id="statistics-dialog" aria-labelledby="statistics-heading" aria-describedby="statistics-notice statistics-detail">
+        <h2 id="statistics-heading" tabindex="-1" autofocus data-i18n="statistics.heading"></h2>
+        <p id="statistics-notice" data-i18n="statistics.notice"></p>
+        <p id="statistics-detail" data-i18n="statistics.detail"></p>
+        <div class="statistics-actions">
+          <button id="statistics-allow" type="button" data-i18n="statistics.allow"></button>
+          <button id="statistics-decline" type="button" data-i18n="statistics.decline"></button>
+        </div>
+        <p class="statistics-note" data-i18n="statistics.footer"></p>
+      </dialog>
       <section id="paused" class="overlay paused" aria-labelledby="paused-title" hidden>
         <div class="state-copy">
           <div class="state-heading"><span class="state-label" data-i18n="pause.label"></span><h2 id="paused-title" class="state-title"><span data-i18n="pause.titleFirst"></span><br /> <span data-i18n="pause.titleSecond"></span></h2><p id="pause-reason" class="state-description"></p></div>

@@ -20,10 +20,17 @@ test('statistics choice and a short flight work with the Metrica tag blocked', a
   });
   await page.goto('/?debug=integrated&telemetry=1&seed=42&tutorial=0&metrika=1', { waitUntil: 'commit' });
   await expect(page.locator('#launch')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('#statistics-heading')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#launch')).toBeFocused();
   await page.locator('#menu [data-language="ru"]').click();
-  await expect(page.locator('#statistics summary')).toHaveText('Статистика');
+  await page.locator('#statistics').click();
+  await expect(page.locator('#statistics-heading')).toHaveText('Игровая статистика');
   await expect(page.locator('#statistics-allow')).toHaveText('Разрешить статистику');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#statistics')).toBeFocused();
   await page.locator('#menu [data-language="en"]').click();
+  await page.locator('#statistics').click();
   await expect(page.locator('#statistics-allow')).toHaveText('Allow statistics');
   await page.evaluate(() => { (window.spaceRunner as any).loop.render(1 / 60); });
   await page.screenshot({ path: testInfo.outputPath('statistics-notice.png') });
@@ -34,7 +41,7 @@ test('statistics choice and a short flight work with the Metrica tag blocked', a
   await expect(page.locator('#statistics-allow')).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('space-runner.statistics.v1'))).toBe('decline');
   expect(tagRequests).toEqual([]);
-  await page.locator('#statistics summary').click();
+  await page.locator('#statistics').click();
   const failed = page.waitForEvent('requestfailed', request => request.url().includes('mc.yandex.ru/metrika/tag.js'));
   await page.locator('#statistics-allow').click();
   expect((await failed).failure()?.errorText).toMatch(/^(?:inspector|net::ERR_BLOCKED_BY_CLIENT)$/);
