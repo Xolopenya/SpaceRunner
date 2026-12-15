@@ -40,6 +40,7 @@ export const en = {
   'hud.phaseDanger': 'Dangerous sector',
   'hud.phase': 'PHASE {number} · {name}',
   'hud.phaseNotice': 'Faster flight ahead',
+  'hud.sectorNumber': 'SECTOR {number}',
   'hud.sectorEarly': 'Early Sector',
   'hud.sectorHazardous': 'Hazardous Sector',
   'hud.sectorDeep': 'Deep Sector',

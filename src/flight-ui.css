@@ -193,3 +193,64 @@
   .game-over .state-actions { margin-top: 10px; }
   .state-actions .controls { margin-top: 0; }
 }
+
+/* The HUD supplies safe insets. Only the flight clock advances the animation. */
+#sector-announcement {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(440px, 42%);
+  pointer-events: none;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 1px 5px #030913, 0 0 14px #030913;
+  background: radial-gradient(ellipse, #07131f73, transparent 72%);
+}
+#sector-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--cyan);
+  font: clamp(11px, 1vw, 15px)/1.4 'IBM Plex Mono', monospace;
+  letter-spacing: .22em;
+}
+#sector-number::before, #sector-number::after {
+  content: '';
+  flex: 0 1 54px;
+  height: 1px;
+  background: var(--cyan);
+  opacity: .65;
+}
+#phase-label {
+  display: block;
+  margin-top: 5px;
+  font: 600 clamp(18px, 2vw, 34px)/1.15 var(--face);
+  letter-spacing: .035em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sector-announcement { animation: sector-entry ease-out both paused; }
+}
+@keyframes sector-entry {
+  from { opacity: 0; transform: translateY(-7px); }
+  10%, 85% { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px); }
+}
+@media (max-width: 900px), (max-height: 480px) {
+  #sector-announcement { width: 35%; }
+  #phase-label { font-size: clamp(14px, 2.2vw, 18px); }
+  #sector-number { gap: 6px; letter-spacing: .14em; }
+}
+@media (min-width: 601px) and (max-width: 760px), (min-width: 601px) and (max-height: 380px) {
+  .energy-block { width: fit-content; }
+  #sector-announcement { top: calc(100% + 8px); }
+  #phase-label { font-size: 14px; margin-top: 2px; }
+}
+@media (max-width: 600px) {
+  #sector-announcement { top: 108px; width: 100%; }
+  #phase-label { font-size: 19px; }
+}
+@media (max-width: 760px), (max-height: 380px) {
+  .hud:has(#damage:not([hidden])) #sector-announcement { visibility: hidden; }
+}

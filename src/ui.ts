@@ -53,6 +53,7 @@ export class HUD {
   private readonly damage = element('damage');
   private readonly damageTitle = element('damage-title');
   private readonly telemetry = element('telemetry');
+  private readonly announcement = element('sector-announcement');
   private readonly phaseLabel = element('phase-label');
   private readonly phaseNotice = element('phase-notice');
   private phaseAt=0;
@@ -69,7 +70,9 @@ export class HUD {
   private pickupAt = -1;
   private pickupDelta = 0;
 
-  constructor(private readonly locale: Localization) {}
+  constructor(private readonly locale: Localization) {
+    this.announcement.style.animationDuration = `${PROGRESSION.announcementSeconds}s`;
+  }
 
   feedback(event: GameEvent): void {
     switch (event.type) {
@@ -86,7 +89,8 @@ export class HUD {
         this.game.dataset.hit = 'false';
         this.lastPhase = 0;
         this.lastSector = undefined;
-        this.sectorNotice = undefined;
+        this.sectorNotice = { sector: 1, at: event.payload.elapsed };
+        this.announcement.hidden = true;
         delete this.game.dataset.damageAt;
         this.game.dataset.recordBroken = 'false';
         this.game.dataset.runEnded = 'false';
@@ -99,7 +103,9 @@ export class HUD {
         break;
       case 'player.damage': this.game.dataset.damageAt = String(event.payload.elapsed); break;
       case 'game.phaseChanged':
-        if (event.payload.scope === 'sector') this.sectorNotice = { sector: event.payload.current, at: event.payload.elapsed };
+        if (event.payload.scope === 'sector' && event.payload.current > (this.sectorNotice?.sector ?? 0)) {
+          this.sectorNotice = { sector: event.payload.current, at: event.payload.elapsed };
+        }
         break;
       case 'score.recordBroken': this.game.dataset.recordBroken = 'true'; break;
       case 'run.ended': this.game.dataset.runEnded = 'true'; break;
@@ -171,10 +177,14 @@ export class HUD {
     const sector = model instanceof IntegratedModel ? model.sector : undefined;
     this.lastPhase = phase;
     this.lastSector = sector;
-    if (sector) text(this.phaseLabel, this.locale.t(SECTOR_NAME[sector]));
-    else {
+    const debugPhase = element('debug-phase');
+    debugPhase.hidden = !!sector;
+    if (sector) {
+      text(element('sector-number'), this.locale.t('hud.sectorNumber', { number: String(sector).padStart(2, '0') }));
+      text(this.phaseLabel, this.locale.t(SECTOR_NAME[sector]));
+    } else {
       const name = this.locale.t(phase === 2 ? 'hud.phaseDanger' : 'hud.phaseNormal');
-      text(this.phaseLabel, this.locale.t('hud.phase', { number: phase, name }));
+      text(debugPhase, this.locale.t('hud.phase', { number: phase, name }));
     }
     this.phaseLabel.dataset.gap = String(phase === 1 ? RELEASE.phase1ExtraCells * RELEASE.cellSize : 0);
     this.phaseLabel.dataset.flightPhase = String(phase);
@@ -183,12 +193,17 @@ export class HUD {
 
   private renderPhaseNotice(model: GameModel): void {
     const notice = this.sectorNotice;
-    const sector = notice && model.elapsed - notice.at <= PROGRESSION.announcementSeconds ? notice.sector : undefined;
-    const speedChange = this.phaseShown === 2 && model.elapsed - this.phaseAt <= PROGRESSION.announcementSeconds;
-    const visible = model.state === 'PLAYING' && model.invulnerability <= 0 && (sector !== undefined || speedChange);
+    const age = notice ? model.elapsed - notice.at : Infinity;
+    const playing = model.state === 'PLAYING';
+    const showSector = playing && notice?.sector === this.lastSector && age >= 0 && age < PROGRESSION.announcementSeconds;
+    if (this.announcement.hidden === showSector) this.announcement.hidden = !showSector;
+    // Scrub a paused CSS animation with simulation time, including on resume and resize.
+    if (showSector) this.announcement.style.animationDelay = `-${age}s`;
+
+    const speedChange = this.phaseShown === 2 && model.elapsed - this.phaseAt < PROGRESSION.announcementSeconds;
+    const visible = playing && model.invulnerability <= 0 && speedChange && !showSector;
     this.phaseNotice.hidden = !visible;
-    if (visible) text(this.phaseNotice, sector ? this.locale.t('hud.sectorEntered', { name: this.locale.t(SECTOR_NAME[sector]) })
-      : this.locale.t('hud.phaseNotice'));
+    if (visible) text(this.phaseNotice, this.locale.t('hud.phaseNotice'));
   }
 
   private renderDistance(distance: number): void {

@@ -43,6 +43,7 @@ export const ru = {
   'hud.phaseDanger': 'Опасный сектор',
   'hud.phase': 'ФАЗА {number} · {name}',
   'hud.phaseNotice': 'Впереди ускорение',
+  'hud.sectorNumber': 'СЕКТОР {number}',
   'hud.sectorEarly': 'Начальный сектор',
   'hud.sectorHazardous': 'Опасный сектор',
   'hud.sectorDeep': 'Дальний сектор',

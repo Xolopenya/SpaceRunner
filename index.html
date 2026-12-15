@@ -19,12 +19,16 @@
           <div class="hull-block"><span class="label" data-i18n="hud.hull"></span><div class="hull-row"><div id="hull" class="hull" role="meter" data-i18n-label="hud.hullPoints" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3"><i></i><i></i><i></i><i hidden></i><i hidden></i></div><span class="hull-count" aria-hidden="true"><span id="hull-count">3</span><small data-hull-max>/3</small></span></div></div>
           <div id="hud-status" class="hud-status">
             <div id="energy-block" class="energy-block"><span class="energy-icon" aria-hidden="true">◇</span><span class="label" data-i18n="hud.energy"></span><strong id="energy-count" role="status" aria-live="polite" aria-atomic="true" data-i18n-label="hud.energyCount">00</strong><span id="energy-plus" class="energy-plus" aria-hidden="true"></span></div>
-            <div id="phase-label" class="phase-label"></div>
+            <div id="debug-phase" class="phase-label" hidden></div>
             <div class="hud-event"><div id="phase-notice" class="phase-notice" role="status" hidden></div><div id="damage" class="damage" role="status" hidden><strong id="damage-title"></strong><span data-i18n="damage.protection"></span></div></div>
           </div>
         </div>
         <div class="distance-block"><span class="label" data-i18n="hud.distance"></span><div class="number-line"><strong id="distance">0</strong><span class="unit" data-i18n="hud.meters"></span></div></div>
         <button id="pause" class="pause-button" data-i18n-label="hud.pauseFlight" hidden><span class="pause-mark" aria-hidden="true"></span><span data-i18n="hud.pause"></span></button>
+        <div id="sector-announcement" role="status" aria-atomic="true" hidden>
+          <span id="sector-number"></span>
+          <strong id="phase-label"></strong>
+        </div>
       </section>
       <button id="phase-drive" class="phase-drive" type="button" hidden><span id="phase-drive-label"></span><kbd class="desktop-control" aria-hidden="true">F</kbd></button>
       <section id="loading" class="loading" aria-labelledby="loading-title"><span class="mode-label" lang="en" data-i18n="game.brand"></span><h1 id="loading-title" data-i18n="loading.title"></h1><p id="loading-message" role="status"></p><button id="retry" class="primary" hidden><span data-i18n="loading.retry"></span><span aria-hidden="true">↻</span></button></section>

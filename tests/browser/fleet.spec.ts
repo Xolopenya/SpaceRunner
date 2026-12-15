@@ -117,6 +117,58 @@ test('a pause restart discards collected shards from an unfinished run', async (
   expect(await page.evaluate(key => localStorage.getItem(key), fleetKey)).toBeNull();
 });
 
+test('menu arrows equip owned models, persist across reload and launch the selected ship', async ({ page }) => {
+  await boot(page, { equipped: 'bastion', reserve: 7 });
+  await expect(page.locator('#preview-status')).toHaveText('Equipped');
+  await page.locator('#preview-prev').click();
+  await expect(page.locator('#preview-ship')).toHaveText('Standard');
+  await expect(page.locator('#preview-status')).toHaveText('Equipped');
+  const save = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), fleetKey);
+  expect(await save()).toMatchObject({ equipped: 'standard', reserve: 7 });
+  await page.locator('#preview-next').click();
+  expect(await save()).toMatchObject({ equipped: 'bastion', reserve: 7 });
+  await page.locator('#preview-next').click();
+  await expect(page.locator('#preview-status')).toHaveText('Locked');
+  await page.locator('#launch').click();
+  await expect(page.locator('#hangar-ship')).toHaveText('Specter');
+  await expect(page.locator('#hangar-action')).toBeDisabled();
+  expect(await save()).toEqual({ equipped: 'bastion', owned: ['standard', 'bastion'], reserve: 7 });
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('#preview-status')).toHaveText('Equipped', { timeout: 20_000 });
+  await expect(page.locator('#preview-ship')).toHaveText('Bastion');
+  await page.locator('#launch').click();
+  await expect(page.locator('#hull')).toHaveAttribute('aria-valuemax', '5');
+  expect(await page.evaluate(() => (window.spaceRunner as any).model.shipId)).toBe('bastion');
+});
+
+test('late owned model cannot equip over a newer preview', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
+    reserve: 15, owned: ['standard', 'bastion'], equipped: 'standard',
+  })), fleetKey);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/craft_speederD.glb', async route => { await gate; await route.continue(); });
+  await boot(page);
+  await page.locator('#preview-next').click();
+  await expect(page.locator('#launch')).toBeDisabled();
+  await page.locator('#preview-next').click();
+  await expect(page.locator('#preview-status')).toHaveText('Available');
+  release();
+  await page.waitForFunction(() => (window.spaceRunner as any).fleetModels.ready('bastion'), null, { polling: 50 });
+  await expect(page.locator('#preview-ship')).toHaveText('Specter');
+  await page.locator('#launch').click();
+  await expect(page.locator('#hangar-ship')).toHaveText('Specter');
+  await expect(page.locator('#hangar-action')).toBeEnabled();
+  expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), fleetKey))
+    .toEqual({ reserve: 15, owned: ['standard', 'bastion'], equipped: 'standard' });
+  await page.keyboard.press('Escape');
+  await page.locator('#preview-next').click();
+  await expect(page.locator('#preview-status')).toHaveText('Equipped');
+  await page.locator('#launch').click();
+  await expect(page.locator('#hull')).toHaveAttribute('aria-valuemax', '5');
+});
+
 test('menu fits both languages while previewing a locked ship without equipping it', async ({ page }) => {
   await boot(page);
   await page.locator('#preview-prev').click();

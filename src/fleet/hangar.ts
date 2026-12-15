@@ -14,6 +14,7 @@ export class Hangar {
   private readonly lifetime = new AbortController();
   private highlighted: ShipId = 'standard';
   private modelFailed = false;
+  private previewVersion = 0;
 
   constructor(
     readonly fleet: FleetStorage,
@@ -59,8 +60,9 @@ export class Hangar {
   readyToLaunch(): boolean {
     this.fleet.refresh();
     if (this.isOpen) return false;
-    if (this.models.ready(this.fleet.equipped)) return true;
-    this.open(this.fleet.equipped);
+    const id = this.highlighted;
+    if (this.fleet.equipped === id && this.models.ready(id) && this.showcase.shipId === id) return true;
+    this.open(id);
     return false;
   }
 
@@ -88,26 +90,27 @@ export class Hangar {
 
   private cycle(direction: number): void {
     const index = SHIP_IDS.indexOf(this.highlighted);
-    this.preview(SHIP_IDS[(index + direction + SHIP_IDS.length) % SHIP_IDS.length]!);
+    this.preview(SHIP_IDS[(index + direction + SHIP_IDS.length) % SHIP_IDS.length]!, true);
   }
 
-  private preview(id: ShipId): void {
+  private preview(id: ShipId, selectWhenReady = false): void {
+    // A newer preview (even the same ID in the hangar) supersedes the menu intent.
+    const version = ++this.previewVersion;
     this.highlighted = id;
     this.modelFailed = false;
-    this.showcase.turntable.visible = this.models.ready(id);
-    if (this.models.ready(id)) {
-      if (this.showcase.shipId !== id) this.showcase.setModel(id, this.models.clone(id));
-      this.render();
-      return;
-    }
-    this.render();
-    void this.models.load(id).then(() => {
-      if (this.lifetime.signal.aborted || this.highlighted !== id) return;
+    const current = () => !this.lifetime.signal.aborted && version === this.previewVersion;
+    const show = () => {
+      if (!current()) return;
       if (this.showcase.shipId !== id) this.showcase.setModel(id, this.models.clone(id));
       this.showcase.turntable.visible = true;
+      if (selectWhenReady && this.fleet.owns(id)) this.fleet.equip(id);
       this.render();
-    }, () => {
-      if (this.lifetime.signal.aborted || this.highlighted !== id) return;
+    };
+    if (this.models.ready(id)) return show();
+    this.showcase.turntable.visible = false;
+    this.render();
+    void this.models.load(id).then(show, () => {
+      if (!current()) return;
       this.modelFailed = true;
       this.render();
     });
@@ -136,6 +139,7 @@ export class Hangar {
     const reserve = `◇ ${this.locale.formatNumber(this.fleet.reserve)}`;
     const price = this.locale.formatNumber(ship.price);
     const ready = this.models.ready(id);
+    element<HTMLButtonElement>('launch').disabled = owned && !ready && !this.modelFailed;
     const trait = id === 'bastion'
       ? this.locale.t('shipTrait.bastion', { penalty: Math.round((1 - ship.steering) * 100) })
       : id === 'specter'
