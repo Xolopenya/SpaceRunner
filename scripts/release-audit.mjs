@@ -23,8 +23,27 @@ const statisticsPaths = [
  'src/styles.css', 'src/telemetry/collector.ts', 'src/telemetry/inspector.ts',
  'src/telemetry/observe.ts', 'src/telemetry/schema.ts', 'src/vite-env.d.ts', 'index.html', 'package.json', 'vite.config.ts',
 ];
-assert.equal(git('diff',presentation,'--',...runtimePaths,...statisticsPaths.map(path=>`:(exclude)${path}`)).toString().trim(),
- '','Release runtime and assets outside the statistics integration must match the reviewed presentation revision');
+// UI-002D: scope each approval to its historical interval. In particular, the
+// statistics exceptions must never authorize later edits to game.ts or storage.
+const { publishedStatistics, reviewedInterface } = releaseApproval;
+git('merge-base','--is-ancestor',presentation,publishedStatistics);
+git('merge-base','--is-ancestor',publishedStatistics,reviewedInterface);
+git('merge-base','--is-ancestor',reviewedInterface,'HEAD');
+assert.equal(git('diff','--name-only',presentation,publishedStatistics,'--',...runtimePaths,...statisticsPaths.map(path=>`:(exclude)${path}`)).toString().trim(),
+ '','METRIKA-002 must match the reviewed presentation outside the statistics integration');
+const interfacePaths = [
+ 'index.html', 'src/fleet/hangar.css', 'src/fleet/hangar.ts', 'src/fleet/showcase.ts',
+ 'src/flight-ui.css', 'src/i18n/en.ts', 'src/i18n/ru.ts', 'src/main.ts',
+ 'src/menu.css', 'src/styles.css', 'src/ui.ts',
+];
+const runtimeChanges = (...revisions) => git('diff','--no-renames','--name-only','-z',...revisions,'--',...runtimePaths)
+ .toString().split('\0').filter(Boolean).sort();
+assert.deepEqual(runtimeChanges(publishedStatistics,reviewedInterface),interfacePaths,
+ 'Unexpected runtime delta in UI-002B through UI-002C.1');
+// Pin actual contents, not just paths. Check the commit and the checkout used by the build.
+assert.deepEqual(runtimeChanges(reviewedInterface,'HEAD'),[], 'Runtime changed after interface approval');
+assert.deepEqual(runtimeChanges(reviewedInterface),[], 'Checkout differs from the approved interface');
+assert.equal(git('ls-files','--others','--exclude-standard','--',...runtimePaths).length,0,'Untracked runtime files');
 const names=git('ls-tree','-r','--name-only',approved,'src','public','index.html','package.json','vite.config.ts').toString().trim().split('\n'),frozen=resolve('.cache/review',releaseApproval.task,'approved');
 const batch=execFileSync('git',['cat-file','--batch'],{input:names.map(p=>`${approved}:${p}`).join('\n')+'\n',maxBuffer:128*1024*1024});let cursor=0;
 for(const p of names){const end=batch.indexOf(10,cursor),size=Number(batch.subarray(cursor,end).toString().split(' ')[2]);cursor=end+1;const dest=resolve(frozen,p);assert.ok(dest.startsWith(frozen));await mkdir(dirname(dest),{recursive:true});await writeFile(dest,batch.subarray(cursor,cursor+size));cursor+=size+1;}
