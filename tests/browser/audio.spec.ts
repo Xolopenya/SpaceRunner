@@ -148,6 +148,7 @@ test('gesture unlock, real output, steering modulation, pause, mute and focus su
 });
 
 test('settings route, persist and restore without autoplay; desktop menu and pause UI', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('space-runner.statistics.v1', 'decline'));
   await page.goto('/?debug&seed=42');
   await expect(page.locator('#game')).toHaveAttribute('data-state', 'MENU');
   await page.getByRole('button', { name: 'Sound settings', exact: true }).click();
@@ -247,6 +248,7 @@ test('mobile sound controls fit portrait and landscape, remain touch accessible 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   const page = await context.newPage();
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => localStorage.setItem('space-runner.statistics.v1', 'decline'));
   await page.goto('/?debug&seed=42');
   await expect(page.locator('#game')).toHaveAttribute('data-state', 'MENU');
   await page.getByRole('button', { name: 'Sound settings', exact: true }).tap();

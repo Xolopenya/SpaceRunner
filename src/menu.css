@@ -1,0 +1,187 @@
+/* Flight Instrumentation 2.0 — menu and native modal surfaces only. */
+.menu, dialog {
+  --cyan: #96edfa;
+  --muted: #b1c6d9;
+  --line: #46667d;
+  --face: Oxanium, 'Segoe UI', sans-serif;
+  color: #f2f9ff;
+}
+.menu button, dialog[id] button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 600 16px/1.2 var(--face);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #102336ef;
+  color: inherit;
+  transition: background-color .13s, border-color .13s, transform .13s;
+}
+:is(#menu, dialog) .primary {
+  background: var(--cyan);
+  border-color: transparent;
+  color: #07131f;
+  font-size: clamp(18px, 1.2vw, 22px);
+}
+:is(#menu, dialog) .primary::after { display: none; }
+:is(#menu, dialog) button[aria-pressed=true]:not(#sound-mute, .statistics-actions button) {
+  color: var(--cyan);
+  background: #174155;
+  border-color: var(--cyan);
+  box-shadow: inset 0 -2px var(--cyan);
+}
+@media (hover: hover) {
+  :is(#menu, dialog) button:enabled:hover { background: #1b3b50; border-color: var(--cyan); }
+  :is(#menu, dialog) .primary:enabled:hover { background: #c4f9ff; transform: none; }
+}
+:is(#menu, dialog) button:enabled:active { transform: scale(.975); filter: brightness(.84); }
+:is(#menu, dialog) button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+:is(#menu, dialog) button:disabled { background: #284154; color: var(--muted); opacity: .8; }
+:is(#menu, dialog) .language-options { gap: 2px; }
+:is(#menu, dialog) [data-language] { padding: 0 6px; font: 14px 'IBM Plex Mono', monospace; }
+.menu .language-options button { width: clamp(44px, 3vw, 53px); height: clamp(44px, 4.5dvh, 48px); }
+.menu button:is(#open-hangar, .sound-open, #statistics)::before {
+  content: '';
+  width: 1.25em;
+  height: 1.25em;
+  background: var(--cyan);
+  mask: var(--symbol) center / contain no-repeat;
+}
+#open-hangar {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M2 21V8L12 3L22 8V21Z M7 21V12H17V21 M7 16H17'/%3E%3C/svg%3E");
+  width: min(100%, 336px);
+  height: clamp(44px, 6dvh, 64px);
+  border-color: var(--cyan);
+}
+.menu .sound-open {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19'/%3E%3C/svg%3E");
+}
+#statistics {
+  --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M4 20V12 M11 20V4 M18 20V9 M2 20H22'/%3E%3C/svg%3E");
+}
+
+.menu {
+  --edge: clamp(20px, 4.4vw, 84px);
+  --left: max(var(--edge), env(safe-area-inset-left));
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --top: max(5.7dvh, env(safe-area-inset-top));
+  --bottom: max(4dvh, env(safe-area-inset-bottom));
+  --action: min(34%, 418px);
+  --axis: 66.25%;
+  --span: min(39%, 536px);
+  background: linear-gradient(0deg, #06111fdb, transparent 70%);
+}
+.menu-meta, .menu > .language-options, #statistics { position: absolute; top: var(--top); }
+.menu-meta { left: var(--left); display: flex; gap: clamp(16px, 4vw, 78px); align-items: center; }
+.menu-record.record { position: static; text-align: left; max-width: none; }
+.menu-record .label { font-size: clamp(11px, .8vw, 15px); }
+.menu-record .number-line { justify-content: start; margin: 0; gap: 6px; }
+#menu-best, #menu-reserve { font: 500 clamp(18px, 1.5vw, 28px)/1.2 Oxanium, sans-serif; }
+#menu-reserve::first-letter { color: #ffc47b; }
+.menu > .language-options { right: var(--right); }
+#statistics { right: calc(var(--right) + 128px); width: min(24%, 240px); height: clamp(44px, 4.5dvh, 48px); }
+.menu-heading, #launch, .menu .sound-open, .menu .controls { position: absolute; left: var(--left); }
+.menu-heading { top: 24%; max-width: 39%; }
+.mode-label { padding-left: 12px; border-left: 4px solid; font-size: clamp(12px, .8vw, 15px); }
+.game-title {
+  margin: 4dvh 0;
+  font: 500 min(6.7vw, 12dvh, 128px)/.86 Oxanium, sans-serif;
+  letter-spacing: -.04em;
+  -webkit-text-stroke: .035em;
+}
+.game-title > span { display: block; }
+.game-title > span:last-child { color: var(--cyan); }
+.mission-line { font: clamp(14px, 1.15vw, 22px)/1.4 var(--face); margin: 0; color: var(--muted); }
+#launch { top: 63%; width: var(--action); height: clamp(48px, 8dvh, 86px); }
+.menu .sound-open { top: 73%; margin: 0; width: var(--action); height: clamp(44px, 5.6dvh, 60px); }
+.menu .controls { bottom: var(--bottom); margin: 0; font-size: clamp(11px, .78vw, 15px); }
+.menu .controls p { margin: 0; }
+#preview-space, .menu-fleet { position: absolute; left: var(--axis); transform: translateX(-50%); }
+#preview-space { transform: none; left: calc(var(--axis) - 23%); top: 15%; height: 42%; width: 46%; }
+.menu-fleet { top: 58%; width: var(--span); text-align: center; }
+.fleet-preview-controls { display: flex; align-items: center; justify-content: space-between; }
+.menu .fleet-arrow { width: clamp(48px, 6dvh, 64px); aspect-ratio: 1; padding: 0; }
+.fleet-arrow::before { content: ''; width: 11px; height: 11px; border: solid var(--cyan); border-width: 2px 2px 0 0; transform: translateX(-20%) rotate(45deg); }
+#preview-prev::before { transform: translateX(20%) rotate(-135deg); }
+.fleet-preview-name { color: var(--cyan); font-size: clamp(12px, .8vw, 15px); }
+#preview-ship { display: block; font: 600 clamp(22px, 1.6vw, 30px)/1.35 var(--face); color: #fff; }
+.preview-details { margin: 2.5dvh auto 0; min-height: max(84px, 10.5dvh); font: clamp(15px, 1vw, 20px)/1.35 var(--face); }
+#preview-trait { margin-top: 5px; font-size: .94em; color: var(--muted); }
+
+dialog:is(#hangar, #sound-settings, #statistics-dialog) {
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--cyan);
+  border-radius: 6px;
+  background: #091725;
+  font: 15px/1.4 var(--face);
+}
+dialog .hangar-roster { gap: 6px; }
+#hangar-action { justify-content: center; }
+#game .hangar-roster button { padding: 0 2px; font-size: 14px; }
+#game dialog .text-button { padding: 0 10px; }
+dialog :is(#hangar-trait, #hangar-note, .sound-channel label, #sound-status) { font: 14px/1.4 var(--face); }
+dialog :is(.label, .state-label) { font-family: 'IBM Plex Mono', monospace; }
+#game .statistics-actions button { padding: 8px; }
+.statistics-actions button[aria-pressed=true] { box-shadow: inset 0 -2px var(--cyan); }
+@media (prefers-reduced-motion: no-preference) {
+  dialog { transition: opacity .13s, translate .13s, display .13s allow-discrete, overlay .13s allow-discrete; }
+  dialog:not([open]) { opacity: 0; translate: 0 6px; pointer-events: none; }
+  @starting-style { dialog[open] { opacity: 0; translate: 0 6px; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(#menu, dialog) button { transition: none; }
+}
+@media (min-width: 601px) and (max-height: 640px) {
+  .menu { --top: max(3dvh, env(safe-area-inset-top)); --bottom: max(2dvh, env(safe-area-inset-bottom)); --axis: 72%; --span: 42%; }
+  .menu-heading { top: 21%; }
+  .game-title { margin: 2dvh 0; font-size: min(6vw, 11dvh); }
+  .mission-line { display: none; }
+  #launch { top: 52%; height: 44px; min-height: 44px; }
+  .menu .sound-open { top: calc(52% + 50px); }
+  .menu .controls { font-size: 10px; }
+  #preview-space { top: max(15%, 58px); height: calc(100% - 246px); }
+  .menu-fleet { top: calc(100% - 176px - var(--bottom)); }
+  .preview-details { font-size: 13px; margin: 4px 0; min-height: 72px; }
+  #preview-trait { margin: 0; }
+}
+@media (max-width: 600px) {
+  .menu {
+    --top: max(2.8dvh, env(safe-area-inset-top));
+    --bottom: max(3.2dvh, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(70px, 1fr) auto auto auto auto;
+    gap: clamp(6px, 1.7dvh, 18px) 10px;
+    padding: var(--top) var(--right) var(--bottom) var(--left);
+  }
+  #menu > * {
+    position: static; transform: none; width: auto; max-width: none; grid-column: 1 / -1;
+  }
+  #menu > .menu-meta { grid-area: 1 / 1 / 2 / 3; margin-right: 96px; gap: 6vw; }
+  #menu > .language-options { grid-area: 1 / 2; justify-self: end; }
+  .menu-heading { display: flex; flex-direction: column-reverse; gap: 8px; padding-top: 1.6dvh; }
+  .mode-label { border: 0; padding: 0; }
+  .game-title { display: flex; gap: .18em; margin: 0; font-size: min(11vw, 6dvh); line-height: 1.1; }
+  .mission-line { display: none; }
+  .menu > #preview-space { height: auto; }
+  .menu > #launch { margin-bottom: clamp(0px, 12dvh - 84px, 20px); }
+  .preview-details { margin-top: 1.6dvh; min-height: 9.5dvh; }
+  #open-hangar { width: 100%; }
+  #launch { height: clamp(48px, 7.4dvh, 62px); }
+  #menu > .sound-open, #menu > #statistics {
+    grid-column: auto; height: clamp(44px, 6.4dvh, 54px); padding: 0 4px; gap: 6px; font-size: clamp(13px, 3.8vw, 16px);
+  }
+  .menu > .controls { font-size: 10px; text-align: center; min-height: 32px; }
+}
+@media (max-width: 600px) and (max-height: 740px) {
+  .menu { row-gap: 6px; --edge: 14px; }
+  .menu-heading { padding: 0; gap: 3px; }
+  .preview-details { font-size: 13px; min-height: 58px; margin-top: 5px; }
+}
+@media (max-height: 520px) {
+  dialog:is(#hangar, #sound-settings, #statistics-dialog) { font-size: 13px; }
+  dialog :is(#hangar-trait, #hangar-note, .sound-channel label, #sound-status) { font-size: 12px; }
+}

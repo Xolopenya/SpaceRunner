@@ -9,7 +9,10 @@ export class ShipShowcase {
   readonly turntable = new Group();
   private readonly resources = new ResourceOwner();
   private readonly point = new Vector3();
-  private angle = -.55;
+  private readonly pedestal = new Group();
+  private slot = { x: .66, y: .36, width: 0, height: 0 };
+  private reveal = 1;
+  private angle = -.88;
   shipId: ShipId = 'standard';
   hangar = false;
 
@@ -24,7 +27,8 @@ export class ShipShowcase {
     const edge = new Mesh(new TorusGeometry(1.46, .018, 5, 32), new MeshBasicMaterial({ color: 0x75ccd9 }));
     edge.rotation.x = -Math.PI / 2;
     edge.position.y = -.81;
-    display.add(platform, edge);
+    this.pedestal.add(platform, edge);
+    display.add(this.pedestal);
     this.resources.track(display);
     display.add(this.turntable);
     this.root.add(display);
@@ -34,22 +38,38 @@ export class ShipShowcase {
   }
 
   setModel(id: ShipId, model: Group): void {
+    if (this.shipId !== id) this.reveal = .91;
     this.shipId = id;
     this.turntable.clear().add(model);
   }
 
+  // Measure only when the menu layout changes, never during the render loop.
+  fitPreview(slot: HTMLElement): void {
+    if (!slot.offsetWidth || !slot.offsetHeight) return;
+    this.slot = {
+      x: (slot.offsetLeft + slot.offsetWidth / 2) / slot.parentElement!.clientWidth,
+      y: (slot.offsetTop + slot.offsetHeight / 2) / slot.parentElement!.clientHeight,
+      width: slot.offsetWidth, height: slot.offsetHeight,
+    };
+  }
+
   update(camera: PerspectiveCamera, width: number, height: number, dt: number, reduced: boolean): void {
     const portrait = width <= 600;
-    const x = portrait ? .5 : .735;
-    const y = portrait ? (this.hangar ? .225 : .415) : (this.hangar ? .455 : .395);
+    const x = this.hangar ? (portrait ? .5 : .735) : this.slot.x;
+    const y = this.hangar ? (portrait ? .195 : .455) : this.slot.y;
     const depth = portrait ? 12 : 9;
     const half = depth * Math.tan(camera.fov * Math.PI / 360);
     camera.updateMatrixWorld();
     this.root.position.copy(this.point.set((2 * x - 1) * half * camera.aspect, (1 - 2 * y) * half, -depth).applyMatrix4(camera.matrixWorld));
     this.root.quaternion.copy(camera.quaternion);
-    this.root.scale.setScalar(Math.min(1, 960 / height));
+    this.pedestal.visible = this.hangar;
+    const pixelsPerUnit = height / (2 * half);
+    const fit = Math.min(this.slot.width / 4.2, this.slot.height / 2.6) / pixelsPerUnit;
+    this.root.scale.setScalar(this.hangar || !fit ? Math.min(1, 960 / height) : fit);
+    this.reveal = reduced ? 1 : Math.min(1, this.reveal + dt * .65);
+    this.turntable.scale.setScalar(this.reveal);
     if (!reduced) this.angle = (this.angle + Math.min(.05, dt) * .37) % (Math.PI * 2);
-    this.turntable.rotation.y = reduced ? -.55 : this.angle;
+    this.turntable.rotation.y = reduced ? -.88 : this.angle;
   }
 
   dispose(): void {

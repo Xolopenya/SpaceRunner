@@ -40,6 +40,11 @@ export class Hangar {
       if (isShipId(tab.dataset.preview)) this.preview(tab.dataset.preview);
     }, { signal });
     this.locale.onChange(() => this.render(), signal);
+    const slot = element('preview-space');
+    const observer = new ResizeObserver(() => this.showcase.fitPreview(slot));
+    observer.observe(slot);
+    observer.observe(this.root);
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     element('menu-fleet').hidden = false;
     this.showEquipped();
   }
@@ -137,13 +142,18 @@ export class Hangar {
         ? this.locale.t('shipTrait.specter', { duration: this.locale.formatNumber(PHASE_DRIVE.duration), cooldown: PHASE_DRIVE.cooldown })
         : this.locale.t('shipTrait.standard');
 
+    const hull = this.locale.t('hangar.hull', { hull: ship.hull });
+    const ordinal = (n: number) => String(n).padStart(2, '0');
+    element('preview-position').textContent = `${ordinal(SHIP_IDS.indexOf(id) + 1)} / ${ordinal(SHIP_IDS.length)}`;
+    element('preview-hull').textContent = hull;
+    element('preview-trait').textContent = trait;
     element('preview-ship').textContent = name;
     element('preview-status').textContent = this.modelFailed ? this.locale.t('hangar.modelError') : ready ? status : this.locale.t('hangar.loading');
     element('menu-reserve').textContent = reserve;
     element('hangar-balance').textContent = reserve;
     element('hangar-ship').textContent = name;
     element('hangar-state').textContent = status;
-    element('hangar-hull').textContent = this.locale.t('hangar.hull', { hull: ship.hull });
+    element('hangar-hull').textContent = hull;
     element('hangar-trait').textContent = trait;
     const cost = element('hangar-price');
     cost.hidden = owned;

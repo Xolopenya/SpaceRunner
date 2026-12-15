@@ -115,9 +115,36 @@ test('a pause restart discards collected shards from an unfinished run', async (
   expect(await page.evaluate(key => localStorage.getItem(key), fleetKey)).toBeNull();
 });
 
+test('menu fits both languages while previewing a locked ship without equipping it', async ({ page }) => {
+  await boot(page);
+  await page.locator('#statistics-decline').click();
+  await page.locator('#preview-prev').click();
+  await expect(page.locator('#preview-status')).toHaveText('Locked');
+  await expect(page.locator('#preview-position')).toHaveText('03 / 03');
+  for (const [width, height] of [[1920, 1080], [1366, 768], [390, 844], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const lang of ['ru', 'en']) {
+      await page.locator(`#menu [data-language=${lang}]`).click();
+      const fits = await page.locator('#menu').evaluate(menu => {
+        const rects = Array.from(menu.querySelectorAll('button, #preview-space, .preview-details, .menu-heading, .controls'),
+          node => node.getBoundingClientRect());
+        return menu.scrollWidth <= menu.clientWidth && menu.scrollHeight <= menu.clientHeight &&
+          rects.every((a, i) => rects.slice(i + 1).every(b =>
+            a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+      });
+      expect(fits, `${lang} ${width}×${height}`).toBe(true);
+    }
+  }
+  await page.locator('#open-hangar').click();
+  await expect(page.locator('#hangar-action')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#preview-ship')).toHaveText('Standard');
+});
+
 test('menu cycles real models and hangar purchase, equip, Escape and reload retain the selected ship', async ({ page }) => {
   const downloads: string[] = [];
   page.on('request', req => { if (/craft_speeder[BD]\.glb/.test(req.url())) downloads.push(req.url()); });
+  await page.addInitScript(() => localStorage.setItem('space-runner.statistics.v1', 'decline'));
   await boot(page, { reserve: 9 });
   expect(downloads).toEqual([]);
   const preview = () => page.evaluate(() => {
@@ -130,9 +157,13 @@ test('menu cycles real models and hangar purchase, equip, Escape and reload reta
   await page.evaluate(() => (window.spaceRunner as any).loop.render(1 / 30));
   expect((await preview()).angle).not.toBe(angle);
   await screenshot(page, 'menu-standard-en');
+  await expect(page.locator('#preview-position')).toHaveText('01 / 03');
   await page.locator('#preview-next').click();
   await expect.poll(async () => (await preview()).id).toBe('bastion');
   await draw(page);
+  await expect(page.locator('#preview-position')).toHaveText('02 / 03');
+  await expect(page.locator('#preview-hull')).toHaveText('5 hull points');
+  await expect(page.locator('#preview-trait')).toContainText('12%');
   await screenshot(page, 'menu-bastion-en');
   await page.locator('#open-hangar').click();
   await draw(page);

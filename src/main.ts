@@ -1,5 +1,6 @@
 import './styles.css';
 import './fleet/hangar.css';
+import './menu.css';
 import { Game } from './game.ts';
 import { AssetManager } from './assets/asset-manager.ts';
 import { MODEL_ASSETS } from './assets/catalog.ts';

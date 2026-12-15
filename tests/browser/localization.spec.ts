@@ -103,6 +103,7 @@ test('a menu selection updates immediately, retains focus and persists without a
       if (heading && headings.at(-1) !== heading) headings.push(heading);
     }).observe(document, { subtree: true, childList: true });
   });
+  await page.addInitScript(() => localStorage.setItem('space-runner.statistics.v1', 'decline'));
   await boot(page);
   await expect(page.locator('#launch')).toHaveText(/Launch run/);
   const currentDocument = await page.evaluate(() => performance.timeOrigin);

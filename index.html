@@ -29,32 +29,34 @@
       <button id="phase-drive" class="phase-drive" type="button" hidden><span id="phase-drive-label"></span><kbd class="desktop-control" aria-hidden="true">F</kbd></button>
       <section id="loading" class="loading" aria-labelledby="loading-title"><span class="mode-label" lang="en" data-i18n="game.brand"></span><h1 id="loading-title" data-i18n="loading.title"></h1><p id="loading-message" role="status"></p><button id="retry" class="primary" hidden><span data-i18n="loading.retry"></span><span aria-hidden="true">↻</span></button></section>
       <section id="menu" class="overlay menu" aria-labelledby="menu-title" hidden>
-        <div class="menu-copy">
-          <div class="menu-heading"><span class="mode-label" data-i18n="menu.mode"></span><h1 id="menu-title" class="game-title" lang="en" data-i18n-label="game.title"><span data-i18n="game.titleFirst"></span><span><span data-i18n="game.titleSecond"></span><span class="title-cut" aria-hidden="true"></span></span></h1><p class="mission-line" data-i18n="menu.mission"></p></div>
-          <div class="menu-actions">
-            <button id="launch" class="primary"><span data-i18n="menu.launch"></span><span aria-hidden="true">↗</span></button>
-            <div class="menu-tools">
-              <button class="sound-open text-button" data-sound-open></button>
-              <div class="language-options" role="group" data-i18n-label="language.label">
-                <button type="button" data-language="ru"></button><button type="button" data-language="en"></button>
-              </div>
-            </div>
-            <div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="hud.pause"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div>
-          </div>
+        <div class="menu-meta">
+          <aside class="menu-record record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="menu-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div></aside>
+          <strong id="menu-reserve" data-i18n-label="hangar.reserve"></strong>
         </div>
+        <div class="language-options" role="group" data-i18n-label="language.label">
+          <button type="button" data-language="ru"></button><button type="button" data-language="en"></button>
+        </div>
+        <div class="menu-heading"><span class="mode-label" data-i18n="menu.mode"></span><h1 id="menu-title" class="game-title" lang="en" data-i18n-label="game.title"><span data-i18n="game.titleFirst"></span><span><span data-i18n="game.titleSecond"></span></span></h1><p class="mission-line" data-i18n="menu.mission"></p></div>
+        <div id="preview-space" aria-hidden="true"></div>
         <aside id="menu-fleet" class="menu-fleet" data-i18n-label="hangar.preview" hidden>
           <div class="fleet-preview-controls">
-            <button id="preview-prev" class="fleet-arrow" type="button" data-i18n-label="hangar.previous">‹</button>
-            <div class="fleet-preview-name"><strong id="preview-ship"></strong><span id="preview-status"></span></div>
-            <button id="preview-next" class="fleet-arrow" type="button" data-i18n-label="hangar.next">›</button>
+            <button id="preview-prev" class="fleet-arrow" type="button" data-i18n-label="hangar.previous"></button>
+            <div class="fleet-preview-name" aria-live="polite">
+              <strong id="preview-ship"></strong>
+              <span id="preview-position"></span> · <span id="preview-status"></span>
+            </div>
+            <button id="preview-next" class="fleet-arrow" type="button" data-i18n-label="hangar.next"></button>
           </div>
-          <div class="fleet-menu-tools">
-            <button id="open-hangar" type="button" class="text-button"><span data-i18n="hangar.title"></span><span aria-hidden="true">↗</span></button>
-            <div class="fleet-menu-balance"><span class="label" data-i18n="hangar.reserve"></span><strong id="menu-reserve"></strong></div>
+          <div class="preview-details">
+            <div id="preview-hull"></div>
+            <div id="preview-trait"></div>
           </div>
+          <button id="open-hangar" type="button" data-i18n="hangar.title"></button>
         </aside>
-        <aside class="menu-record record"><span class="label" data-i18n="results.best"></span><div class="number-line"><strong id="menu-best">0</strong><span class="unit" data-i18n="hud.meters"></span></div></aside>
-        <button id="statistics" class="text-button" type="button" aria-haspopup="dialog" aria-controls="statistics-dialog" data-i18n="statistics.title"></button>
+        <button id="launch" class="primary"><span data-i18n="menu.launch"></span><span aria-hidden="true">→</span></button>
+        <button class="sound-open" data-sound-open></button>
+        <button id="statistics" type="button" aria-haspopup="dialog" aria-controls="statistics-dialog" data-i18n="statistics.title"></button>
+        <div class="controls"><p class="steer"><span class="desktop-control"><kbd>WASD</kbd> / <kbd>↑ ↓ ← →</kbd> &nbsp; <span data-i18n="controls.steer"></span></span><span class="touch-control" data-i18n="controls.dragAnywhere"></span></p><p><kbd>ESC / P</kbd> &nbsp; <span data-i18n="hud.pause"></span> &nbsp; / &nbsp; <kbd>M</kbd> &nbsp; <span data-i18n="controls.mute"></span></p></div>
       </section>
       <dialog id="statistics-dialog" aria-labelledby="statistics-heading" aria-describedby="statistics-notice statistics-detail">
         <h2 id="statistics-heading" tabindex="-1" autofocus data-i18n="statistics.heading"></h2>
