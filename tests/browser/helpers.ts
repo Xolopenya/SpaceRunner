@@ -1,7 +1,18 @@
 import { test as base, expect, type Page } from '@playwright/test';
 
+// Ordinary playthroughs start as returning players. metrika.spec uses Playwright directly.
+export async function declineStatistics(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      const key = 'space-runner.statistics.v1';
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, 'decline');
+    } catch { /* Storage-denied scenarios must dismiss the live prompt. */ }
+  });
+}
+
 export const test = base.extend<{ cleanConsole: void }>({
   cleanConsole: [async ({ page }, use) => {
+    await declineStatistics(page);
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

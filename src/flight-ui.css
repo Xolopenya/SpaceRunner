@@ -1,0 +1,195 @@
+/* In-flight instruments stay on the viewport edges, outside the steering area. */
+.hud, .paused-metrics, .game-over .record, .flight-hint {
+  text-shadow: 0 1px 4px #030913, 0 0 12px #030913;
+}
+.hud { grid-template-columns: auto minmax(0, 1fr) 106px; }
+.hud .pause-button { width: 100%; top: 0; height: 48px; font-size: 15px; }
+.pause-mark, .phase-notice { color: var(--cyan); }
+.hull i { height: 10px; border-radius: 1px; box-shadow: 0 1px 4px #07131f; }
+.hull i.lost { background: #102336cc; outline: 1px solid #6e8498; }
+.hull-count { font: 500 18px/1 Oxanium, sans-serif; }
+.hull-count small { font-size: 14px; }
+.hull-block[data-critical=true] .hull-count { color: var(--warm); }
+.distance-block { display: grid; justify-self: end; justify-items: end; gap: 3px; }
+.distance-block strong { font-size: clamp(32px, 2.4vw, 46px); }
+.hud-status { padding-top: 14px; }
+.phase-label { font: 15px var(--face); }
+.damage, .phase-notice { width: fit-content; padding-left: 10px; border-left: 3px solid; }
+.damage strong { font-family: var(--face); }
+.energy-icon, .energy-plus, .lesson-collect strong, #hangar-balance { color: var(--energy); }
+.energy-plus { font-weight: bold; }
+.phase-drive {
+  border-radius: 6px;
+  overflow: hidden;
+  color: var(--phase);
+  border-color: var(--phase);
+  font: 600 16px var(--face);
+}
+.phase-drive::before {
+  content: '';
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 4px 0 currentColor;
+}
+.phase-drive[data-phase=active] { background: var(--phase); color: var(--ink); }
+.phase-drive[data-phase=active] kbd { color: inherit; }
+.phase-drive[data-phase=cooldown] { border-color: #726b98; color: #d7d4ee; }
+.phase-drive[data-phase=cooldown]::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--phase);
+  transform: scaleX(var(--charge));
+  transform-origin: left;
+  transition: transform .25s linear;
+}
+.phase-drive[aria-disabled=false]:active { background: #37325d; }
+.onboarding, .flight-hint {
+  width: fit-content;
+  max-width: min(620px, calc(100% - var(--left) - var(--right)));
+  padding: 14px 22px;
+  border: 1px solid #46667d9c;
+  border-radius: 6px;
+  background: #07131fd9;
+}
+.onboarding strong { font: 600 clamp(16px, 1.3vw, 23px)/1.2 var(--face); }
+.lesson-detail { font: 14px/1.35 var(--face); }
+.lesson-collect strong::before, #final-energy::before { content: '◇ '; }
+.onboarding[data-step=collect] { border-color: #46ffe666; }
+#game:has(.phase-drive:not([hidden])) :is(.onboarding, .flight-hint) {
+  bottom: max(94px, calc(env(safe-area-inset-bottom) + 64px));
+}
+
+/* Pause and results share a left action column and right flight summary. */
+.paused, .game-over {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 3vw;
+  padding: var(--top) var(--right) var(--bottom) var(--left);
+  background: linear-gradient(90deg, transparent 52%, #07131fb0);
+}
+.state-copy { width: min(100%, 720px); }
+.state-label { padding-left: 12px; border-left: 4px solid; font-size: clamp(12px, .85vw, 16px); }
+.state-title, .loading h1 {
+  margin: clamp(14px, 3dvh, 32px) 0;
+  font: 600 min(5vw, 7.5dvh, 80px)/1.08 var(--face);
+  letter-spacing: -.035em;
+}
+.state-description { color: var(--muted); font: clamp(16px, 1.25vw, 22px)/1.45 var(--face); margin: 0; }
+.state-actions { display: grid; gap: clamp(8px, 1.5dvh, 16px); width: min(100%, 418px); margin-top: 5dvh; }
+.state-actions button, .loading .primary { width: 100%; height: clamp(46px, 6dvh, 60px); margin: 0; }
+.state-actions .primary { height: clamp(56px, 8dvh, 80px); }
+.state-actions .controls { margin-top: 1dvh; }
+.state-actions .controls p { margin: 0; }
+#restart-pause::before { content: '↻'; color: var(--cyan); font-size: 22px; }
+#back-menu::before { content: '←'; color: var(--cyan); font-size: 20px; }
+.paused-metrics, .game-over .record {
+  position: static;
+  align-self: end;
+  text-align: right;
+  max-width: none;
+  padding-bottom: 12dvh;
+}
+.paused-metrics .number-line { justify-content: flex-end; }
+.paused-metrics .hull-block { margin: 3dvh 0 0 auto; width: fit-content; text-align: left; }
+.result-number, .game-over .record .number-line { margin-top: 8px; }
+.result-number strong, .game-over .record strong { font-size: min(5vw, 7dvh, 72px); line-height: 1; }
+#final-score[data-size=normal] { font-size: min(8vw, 10dvh, 96px); }
+.result-number .unit { font-size: 16px; }
+#result-label { color: var(--warm); }
+.result-energy { display: flex; align-items: center; gap: 16px; margin: 2.4dvh 0 12px; }
+#final-energy { color: var(--energy); font: 500 26px Oxanium, sans-serif; }
+.result-progression {
+  display: grid;
+  grid-template-columns: max-content auto;
+  width: fit-content;
+  gap: 6px 16px;
+  margin: 0;
+  font: 16px/1.3 var(--face);
+}
+.result-progression span:nth-child(even) { border-left: 1px solid var(--line); padding-left: 12px; }
+#result-gain, #result-reserve { color: var(--energy); }
+.route { margin: 0; color: var(--muted); font-size: 12px; }
+.loading { top: 30%; right: var(--right); }
+.loading .primary { margin-top: 24px; max-width: 360px; }
+@media (prefers-reduced-motion: no-preference) {
+  #new-record { animation: record-in .38s ease-out; }
+  .state-heading { animation: lesson-enter .18s ease-out; }
+}
+@keyframes record-in { from { color: white; letter-spacing: .22em; } }
+
+@media (max-width: 600px) {
+  .hud { grid-template-columns: auto minmax(0, 1fr) 48px; gap: 10px; }
+  .hud .pause-button { padding: 0; }
+  .hull i { height: 8px; }
+  .hull-count { font-size: 15px; }
+  .hull-count small { font-size: 12px; }
+  .distance-block strong { font-size: 28px; }
+  .distance-block .label { margin: 0; }
+  .phase-label { font-size: 13px; }
+  .onboarding, .flight-hint { width: calc(100% - 48px); padding: 12px; }
+  .lesson-detail { font-size: 12px; }
+  .paused, .game-over {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(10px, 2.2dvh, 22px);
+    align-content: center;
+    background: #06111f88;
+  }
+  .state-copy { display: contents; }
+  .state-title, .loading h1 { font-size: min(9.4vw, 44px); margin: 14px 0 0; }
+  .state-description { margin-top: 12px; }
+  .paused-metrics, .game-over .record { padding: 14px 0 0; border-top: 1px solid var(--line); text-align: left; }
+  .paused-metrics .number-line, .game-over .record .number-line { justify-content: flex-start; }
+  .paused-metrics .hull-block { margin: 14px 0 0; }
+  #final-score[data-size=normal] { font-size: min(16vw, 72px); }
+  .result-number strong, .game-over .record strong { font-size: 34px; }
+  .result-energy { margin: 0; }
+  .result-progression { font-size: 14px; }
+  .state-actions { width: 100%; margin-top: 0; }
+  .paused .state-actions { grid-row: 3; }
+  .game-over .state-actions { order: 1; }
+  .route { font-size: 11px; }
+}
+@media (max-height: 540px) and (min-width: 601px) {
+  .hud { grid-template-columns: auto minmax(0, 1fr) 92px; gap: 16px; }
+  .hud .pause-button { font-size: 13px; }
+  .hud-status { padding-top: 5px; gap: 3px; }
+  .hull-row { margin-top: 6px; }
+  .phase-label { font-size: 12px; }
+  .onboarding, .flight-hint { padding: 8px 14px; }
+  .lesson-meta { margin-bottom: 4px; }
+  #game:has(.phase-drive:not([hidden])) :is(.onboarding, .flight-hint) {
+    bottom: var(--bottom); left: var(--left); transform: none; max-width: 52%; font-size: 11px;
+  }
+  .phase-drive { font-size: 14px; }
+  #game:has(.phase-drive:not([hidden])) .onboarding { left: 45%; transform: translateX(-50%); max-width: 41%; }
+  #game:has(.phase-drive:not([hidden])) .onboarding strong { font-size: 13px; }
+  .paused, .game-over { grid-template-columns: 1.15fr 1fr; align-content: center; gap: 12px 4vw; }
+  .state-copy { display: contents; }
+  .state-heading, .result, .result-energy, .result-progression { grid-column: 1; }
+  .state-actions { grid-area: 1 / 2 / span 4; width: 100%; margin: 0; gap: 8px; }
+  .paused .state-actions { grid-row: 1 / span 2; }
+  .state-title, .loading h1 { font-size: 32px; margin: 8px 0; }
+  .state-description, .result-progression { font-size: 13px; }
+  .state-actions button, .state-actions .primary { height: 46px; }
+  #game .state-actions .primary { font-size: 17px; }
+  .state-actions .controls { font-size: 10px; }
+  .paused-metrics, .game-over .record { grid-column: 1; text-align: left; padding: 0; }
+  .paused-metrics .number-line, .game-over .record .number-line { justify-content: flex-start; }
+  .paused-metrics .hull-block { margin: 10px 0 0; }
+  .game-over .record { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+  .game-over .record-comparison { flex-basis: 100%; margin: 0; }
+  .result-energy, .game-over .record .number-line { margin: 0; }
+  .result-number strong, .game-over .record strong { font-size: 26px; }
+  .loading { top: 15%; }
+}
+@media (max-height: 650px) {
+  .result-progression { gap: 3px 8px; }
+  .game-over { row-gap: 8px; }
+  .game-over .state-actions { margin-top: 10px; }
+  .state-actions .controls { margin-top: 0; }
+}

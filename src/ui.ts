@@ -1,3 +1,4 @@
+import { PHASE_DRIVE } from './fleet/ships.ts';
 import { RELEASE } from './release/settings.ts';
 import { GameModel } from './core/game-model.ts';
 import { fragmentsOf } from './collectibles/state.ts';
@@ -158,6 +159,7 @@ export class HUD {
     const progression = result?.progression;
     element('result-progression').hidden = !progression;
     if (progression) {
+      text(element('result-sector'), model instanceof IntegratedModel ? this.locale.t(SECTOR_NAME[model.sector]) : '');
       text(element('result-ship'), this.locale.t(`ship.${progression.ship}`));
       text(element('result-gain'), this.locale.t('results.reserveGain', { earned: this.locale.formatNumber(progression.earned) }));
       text(element('result-reserve'), this.locale.t('results.reserveTotal', { reserve: this.locale.formatNumber(progression.reserve) }));
@@ -233,6 +235,8 @@ export class HUD {
     if (key === this.lastDrive) return;
     this.lastDrive = key;
     this.drive.dataset.phase = state;
+    const charge = state === 'cooldown' ? 1 - seconds / PHASE_DRIVE.cooldown : 1;
+    this.drive.style.setProperty('--charge', String(charge));
     this.drive.setAttribute('aria-disabled', String(state !== 'ready'));
     text(this.driveLabel, state === 'cooldown' ? this.locale.t('ability.cooldown', { seconds }) : this.locale.t(`ability.${state}`));
   }

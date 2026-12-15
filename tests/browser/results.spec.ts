@@ -1,4 +1,4 @@
-import {test,expect} from './helpers';
+import {test,expect,declineStatistics} from './helpers';
 import type {Page} from '@playwright/test';
 import {mkdir} from 'node:fs/promises';
 const evidence='.cache/review/FEEDBACK-001D-C/evidence';
@@ -11,6 +11,7 @@ async function boot(page:Page,best?:number,denied=false) {
     if(denied)Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Denied','SecurityError');}});
   },{best,denied});
   await page.goto('/?debug=integrated&seed=42');await page.waitForFunction(()=>!!window.spaceRunner,null,{polling:50});
+  if (denied) await page.locator('#statistics-decline').click();
   await page.locator('#launch').click();
 }
 
@@ -100,6 +101,7 @@ test('skip, replay and menu cycles remain single-run, single-write and resource 
 
 test('touch results navigation survives portrait-to-landscape rotation',async({browser})=>{
   const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),page=await context.newPage();
+  await declineStatistics(page);
   await boot(page);await die(page);await page.locator('#skip-destruction').tap();
   await expect(page.locator('#new-record')).toBeVisible();await page.locator('#back-menu').tap();await expect(page.locator('#launch')).toBeFocused();
   await page.locator('#launch').tap();await page.setViewportSize({width:932,height:430});await page.locator('#pause').tap();await page.locator('#resume').tap();

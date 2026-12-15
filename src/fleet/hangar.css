@@ -42,7 +42,7 @@
 #hangar-note { margin: 8px 0 0; }
 #hangar-note:empty { display: none; }
 .hangar-purchase { display: flex; align-items: center; gap: 12px; }
-#hangar-price { flex: none; margin: 0; color: var(--cyan); font-size: 12px; }
+#hangar-price { flex: none; margin: 0; color: var(--energy); font-size: 12px; }
 #hangar-action { flex: 1; min-height: 44px; width: 100%; padding-inline: 14px; font-size: 16px; }
 #hangar-action:disabled { cursor: default; }
 
@@ -66,19 +66,6 @@
 .phase-drive kbd { color: #c2bcff; border-left: 1px solid #746ca9; padding-left: 9px; }
 .phase-drive[data-phase='active'] { background: #30255c; border-color: #ddd4ff; }
 .phase-drive[aria-disabled='true'] { cursor: default; }
-.result-energy:has(+ .result-progression:not([hidden])) { margin-bottom: 8px; }
-.result-progression {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 9px;
-  margin: 0 0 16px;
-  line-height: 1.45;
-  font-size: 11px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.result-progression span + span { border-left: 1px solid #445665; padding-left: 9px; }
-#result-gain { color: var(--cyan); }
 
 @media (max-width: 600px) {
   .hangar {
@@ -100,5 +87,4 @@
   .hangar-ship { margin: 6px 0; }
   .hangar-ship p { margin-top: 5px; }
   #hangar-trait, #hangar-note { line-height: 1.4; }
-  .result-progression { margin-bottom: 6px; }
 }

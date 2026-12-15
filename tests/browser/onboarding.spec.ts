@@ -1,9 +1,10 @@
 import {test,expect,type Page} from '@playwright/test';
-import {observeOrdinaryLaunch} from './helpers';
+import {observeOrdinaryLaunch,declineStatistics} from './helpers';
 import {mkdir,writeFile} from 'node:fs/promises';
 const dir='.cache/review/UX-001';
 
 async function boot(page:Page,query='?seed=42',touch=false){
+ await declineStatistics(page);
  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0;window.cancelAnimationFrame=()=>{};});
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});page.on('requestfailed',r=>errors.push(r.failure()?.errorText??'request failed'));
  await page.goto('/'+query);await expect(page.locator('#menu')).toBeVisible();

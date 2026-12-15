@@ -76,7 +76,7 @@ export const en = {
   'tutorial.dodgeTouch': 'DRAG — DODGE THE DEBRIS',
   'tutorial.dodgeDetail': 'Solid objects damage your hull. Fly through the gaps.',
   'tutorial.collect': 'COLLECT ENERGY SHARDS',
-  'tutorial.collectDetail': 'Follow the cyan shards. Watch your ENERGY count rise.',
+  'tutorial.collectDetail': 'Follow the turquoise shards. Watch your ENERGY count rise.',
   'audio.settings': 'Sound settings',
   'audio.settingsMuted': 'Sound settings · muted',
   'audio.title': 'Audio',

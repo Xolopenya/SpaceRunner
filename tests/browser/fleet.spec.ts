@@ -1,3 +1,4 @@
+import { declineStatistics } from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 
@@ -7,6 +8,7 @@ const desktop = [[1920, 1080], [1366, 768], [1280, 720], [1024, 600], [800, 450]
 const mobile = [[390, 844], [360, 800], [932, 430], [768, 1024]] as const;
 
 async function boot(page: Page, options: { tutorial?: boolean; reserve?: number; equipped?: string } = {}) {
+  await declineStatistics(page);
   await page.addInitScript(({ reserve, equipped, fleetKey }) => {
     window.requestAnimationFrame = () => 0;
     window.cancelAnimationFrame = () => {};
@@ -117,7 +119,6 @@ test('a pause restart discards collected shards from an unfinished run', async (
 
 test('menu fits both languages while previewing a locked ship without equipping it', async ({ page }) => {
   await boot(page);
-  await page.locator('#statistics-decline').click();
   await page.locator('#preview-prev').click();
   await expect(page.locator('#preview-status')).toHaveText('Locked');
   await expect(page.locator('#preview-position')).toHaveText('03 / 03');
@@ -144,7 +145,6 @@ test('menu fits both languages while previewing a locked ship without equipping 
 test('menu cycles real models and hangar purchase, equip, Escape and reload retain the selected ship', async ({ page }) => {
   const downloads: string[] = [];
   page.on('request', req => { if (/craft_speeder[BD]\.glb/.test(req.url())) downloads.push(req.url()); });
-  await page.addInitScript(() => localStorage.setItem('space-runner.statistics.v1', 'decline'));
   await boot(page, { reserve: 9 });
   expect(downloads).toEqual([]);
   const preview = () => page.evaluate(() => {
@@ -242,6 +242,9 @@ test('Specter phase passes an actual collision, suppresses damage and freezes co
   await page.locator('#resume').click();
   await advance(page, { ticks: 184 });
   await expect(page.locator('#phase-drive')).toHaveAttribute('data-phase', 'cooldown');
+  const charge = await page.locator('#phase-drive').evaluate(node => Number(getComputedStyle(node).getPropertyValue('--charge')));
+  expect(charge).toBeGreaterThan(0);
+  expect(charge).toBeLessThan(1);
   await collide(page);
   await expect(page.locator('#hull')).toHaveAttribute('aria-valuenow', '1');
   await screenshot(page, 'flight-specter-cooldown-en');

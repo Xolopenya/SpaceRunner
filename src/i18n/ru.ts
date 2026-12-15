@@ -79,7 +79,7 @@ export const ru = {
   'tutorial.dodgeTouch': 'УКЛОНЯЙТЕСЬ ДВИЖЕНИЕМ ПАЛЬЦА',
   'tutorial.dodgeDetail': 'Столкновения повреждают корпус. Летите в просветы.',
   'tutorial.collect': 'СОБИРАЙТЕ ЭНЕРГООСКОЛКИ',
-  'tutorial.collectDetail': 'Летите к голубым энергоосколкам, чтобы пополнить счётчик энергии.',
+  'tutorial.collectDetail': 'Летите к бирюзовым энергоосколкам, чтобы пополнить счётчик энергии.',
   'audio.settings': 'Настройки звука',
   'audio.settingsMuted': 'Звук · выкл.',
   'audio.title': 'Звук',

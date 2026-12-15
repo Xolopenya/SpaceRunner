@@ -1,12 +1,12 @@
-/* Flight Instrumentation 2.0 — menu and native modal surfaces only. */
-.menu, dialog {
+/* Flight Instrumentation 2.0 — shared controls and menu layout. */
+#game {
   --cyan: #96edfa;
   --muted: #b1c6d9;
   --line: #46667d;
   --face: Oxanium, 'Segoe UI', sans-serif;
   color: #f2f9ff;
 }
-.menu button, dialog[id] button {
+.overlay button, .loading button, dialog[id] button, .hud button, .destruction-skip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20,30 +20,29 @@
   color: inherit;
   transition: background-color .13s, border-color .13s, transform .13s;
 }
-:is(#menu, dialog) .primary {
+:is(#game, dialog) .primary {
   background: var(--cyan);
   border-color: transparent;
   color: #07131f;
   font-size: clamp(18px, 1.2vw, 22px);
 }
-:is(#menu, dialog) .primary::after { display: none; }
-:is(#menu, dialog) button[aria-pressed=true]:not(#sound-mute, .statistics-actions button) {
+:is(#game, dialog) button[aria-pressed=true]:not(#sound-mute, .statistics-actions button) {
   color: var(--cyan);
   background: #174155;
   border-color: var(--cyan);
   box-shadow: inset 0 -2px var(--cyan);
 }
 @media (hover: hover) {
-  :is(#menu, dialog) button:enabled:hover { background: #1b3b50; border-color: var(--cyan); }
-  :is(#menu, dialog) .primary:enabled:hover { background: #c4f9ff; transform: none; }
+  :is(#game, dialog) button:enabled:where(:not([aria-disabled=true])):hover { background: #1b3b50; border-color: var(--cyan); }
+  :is(#game, dialog) .primary:enabled:hover { background: #c4f9ff; transform: none; }
 }
-:is(#menu, dialog) button:enabled:active { transform: scale(.975); filter: brightness(.84); }
-:is(#menu, dialog) button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
-:is(#menu, dialog) button:disabled { background: #284154; color: var(--muted); opacity: .8; }
-:is(#menu, dialog) .language-options { gap: 2px; }
-:is(#menu, dialog) [data-language] { padding: 0 6px; font: 14px 'IBM Plex Mono', monospace; }
+:is(#game, dialog) button:enabled:where(:not([aria-disabled=true])):active { transform: scale(.975); filter: brightness(.84); }
+:is(#game, dialog) button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+:is(#game, dialog) button:disabled { background: #284154; color: var(--muted); opacity: .8; }
+:is(#game, dialog) .language-options { gap: 2px; }
+:is(#game, dialog) [data-language] { padding: 0 6px; font: 14px 'IBM Plex Mono', monospace; }
 .menu .language-options button { width: clamp(44px, 3vw, 53px); height: clamp(44px, 4.5dvh, 48px); }
-.menu button:is(#open-hangar, .sound-open, #statistics)::before {
+.overlay button:is(#open-hangar, .sound-open, #statistics)::before {
   content: '';
   width: 1.25em;
   height: 1.25em;
@@ -56,7 +55,7 @@
   height: clamp(44px, 6dvh, 64px);
   border-color: var(--cyan);
 }
-.menu .sound-open {
+.sound-open {
   --symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M3 9H7L12 5V19L7 15H3Z M16 8Q20 12 16 16 M19 5Q26 12 19 19'/%3E%3C/svg%3E");
 }
 #statistics {
@@ -80,7 +79,7 @@
 .menu-record .label { font-size: clamp(11px, .8vw, 15px); }
 .menu-record .number-line { justify-content: start; margin: 0; gap: 6px; }
 #menu-best, #menu-reserve { font: 500 clamp(18px, 1.5vw, 28px)/1.2 Oxanium, sans-serif; }
-#menu-reserve::first-letter { color: #ffc47b; }
+#menu-reserve { color: var(--energy); }
 .menu > .language-options { right: var(--right); }
 #statistics { right: calc(var(--right) + 128px); width: min(24%, 240px); height: clamp(44px, 4.5dvh, 48px); }
 .menu-heading, #launch, .menu .sound-open, .menu .controls { position: absolute; left: var(--left); }
@@ -132,7 +131,7 @@ dialog :is(.label, .state-label) { font-family: 'IBM Plex Mono', monospace; }
   @starting-style { dialog[open] { opacity: 0; translate: 0 6px; } }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(#menu, dialog) button { transition: none; }
+  :is(#game, dialog) button { transition: none; }
 }
 @media (min-width: 601px) and (max-height: 640px) {
   .menu { --top: max(3dvh, env(safe-area-inset-top)); --bottom: max(2dvh, env(safe-area-inset-bottom)); --axis: 72%; --span: 42%; }
